@@ -1,1 +1,85 @@
-# mybudget
+# MyBudget
+
+MyBudget is a local-first personal expense manager for South African Rand (ZAR). It does not track income. It has no backend, telemetry, or GitHub connection.
+
+## Run on Windows
+
+Install Node.js 24 or a compatible current LTS release. In VS Code, open the repository folder, then run these commands in the integrated PowerShell terminal:
+
+```powershell
+npm install
+npm run dev
+```
+
+Open the local address printed by Vite, normally `http://127.0.0.1:5173/`.
+
+To check the production build and its offline behavior:
+
+```powershell
+npm run build
+npm run preview
+```
+
+Open the preview address, normally `http://127.0.0.1:4173/`. After its first load, the service worker caches the application shell so it can reload offline. The development server itself does not call external services.
+
+Useful checks:
+
+```powershell
+npm run lint
+npm test
+npm audit
+```
+
+## Data and privacy
+
+The CSV files are the portable source of truth. The files in `/data` are header-only templates, not financial records. The browser imports selected CSV files, validates the whole selection, then saves a working copy in IndexedDB on this device. Editing a record changes IndexedDB; it does not write to the files on disk or to GitHub.
+
+After making changes, use the export selector and **Export** to download each updated CSV. Review the files, then replace the matching CSVs in `/data` yourself. Keep a backup before replacing anything. A **Full backup (JSON)** export includes all four record sets; restore only accepts this versioned format and adds records without overwriting existing ones. Duplicate or invalid restores are rejected as a whole.
+
+Unexported changes exist only in this browser profile. Clearing browser site data, changing browser profiles, or using another device will not carry them over. Export updated CSVs and keep backups somewhere private.
+
+The source directory `/data` is outside Vite's public assets and public-folder copying is disabled. A production build is checked to contain no CSV files. Never move financial files into `/public`, commit them to a public repository, or deploy personal records publicly.
+
+The dashboard initially displays clearly labeled illustrative demo figures. They are isolated in `src/features/dashboard/demoData.ts`, are not saved or exported, and must not be treated as real expenses. Import your own CSVs to switch to local-data mode.
+
+## CSV templates
+
+Dates use ISO format (`YYYY-MM-DD`). Amounts are positive decimal values with at most two decimal places (for example, `12500.50`); do not include the `R` symbol or thousands separators. The app stores amounts internally as integer cents and displays them as `R 12,500.50`. Displayed dates use `DD/MM/YYYY`.
+
+| File | Required columns |
+| --- | --- |
+| `data/expenses.csv` | `expense_id,date,description,category,amount,payment_method,notes,payment_id` |
+| `data/monthly_payments.csv` | `payment_id,description,category,expected_amount,due_day,status,active,notes` |
+| `data/categories.csv` | `category_id,category_name,description,active` |
+| `data/historical_expenses.csv` | `record_id,date,description,category,amount,payment_method,payment_id,notes` |
+
+`payment_id` may be blank for a one-time expense. `due_day` is a whole number from 1 to 31. Payment `status` must be `Paid`, `Partially paid`, or `Outstanding`; `active` must be `true` or `false`. Payment status in the interface is calculated from linked expense transactions for the selected month.
+
+Historical rows are kept separately from current expenses. Do not put the same transaction in both files: the importer detects matching date, description, category, amount, and payment reference across them. IDs must be unique. Imports with invalid rows, duplicate IDs, or duplicate transactions do not partially apply.
+
+## Import, export, and restore
+
+1. Select one or more CSV files with **Import CSV**. Files are identified by their column headers, so the four templates can be imported together.
+2. Read every validation message. No records are saved unless all selected files pass.
+3. Use the expense and monthly-payment views to edit local records. Deleting a record always requires confirmation; removing a recurring payment keeps its linked expenses.
+4. Export the changed CSVs. Copy the downloads into `/data` only after reviewing them.
+5. To make a backup, choose **Full backup (JSON)** and export. To restore, choose **Restore**, select a MyBudget backup, and review the result. Restore never silently replaces records.
+
+## Private GitHub workflow
+
+Keep the repository containing financial records **private**. The app does not contain a GitHub token and cannot write directly to GitHub from the browser.
+
+After exporting updated CSVs and copying them into `/data`, review the change locally:
+
+```powershell
+git status
+git diff -- data
+```
+
+Then commit and push using the private repository's normal Git workflow. Confirm the repository is still private before pushing. Never paste tokens into source files, browser code, or CSVs. Do not publish the built app with personal records; the build is intended to contain application assets only.
+
+## Project checks and dependencies
+
+The app uses React, TypeScript, Vite, Tailwind CSS, Recharts, Lucide React, PapaParse, date-fns, and IndexedDB (`idb`). Vitest and fake-indexeddb are used for tests. PWA support precaches the built application shell; local financial records remain in IndexedDB and are not part of that cache.
+
+The current tests cover CSV schemas and amounts, invalid dates, duplicate detection, atomic import behavior, CRUD persistence, backup restore, and missing-aware historical comparisons.

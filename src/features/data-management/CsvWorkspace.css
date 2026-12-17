@@ -1,0 +1,33 @@
+.csv-workspace { display: flex; align-items: center; gap: 6px; }
+.csv-workspace select { max-width: 134px; height: 34px; padding: 0 7px; color: #53646a; background: #fff; border: 1px solid #e1e8e9; border-radius: 6px; font-size: 10px; }
+.csv-import-button, .csv-export-button { display: inline-flex; height: 34px; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; color: #346d60; background: #fff; border: 1px solid #dfe8e5; border-radius: 6px; font-size: 10px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.csv-import-button { color: #fff; background: #1b7865; border-color: #1b7865; }
+.csv-import-button:hover { background: #155e50; }
+.csv-export-button:hover { background: #f0f6f3; }
+.csv-status { position: absolute; z-index: 4; top: 54px; right: 34px; max-width: min(390px, calc(100vw - 28px)); padding: 8px 10px; color: #376c5d; background: #eff8f3; border: 1px solid #d4e9dc; border-radius: 5px; box-shadow: 0 4px 14px rgb(22 46 49 / 8%); font-size: 10px; }
+.csv-modal-backdrop { position: fixed; z-index: 50; inset: 0; display: grid; overflow-y: auto; place-items: center; padding: 20px; background: rgb(16 34 41 / 52%); }
+.csv-modal { width: min(100%, 520px); padding: 22px; background: #fff; border: 1px solid #e4ebeb; border-radius: 9px; box-shadow: 0 20px 70px rgb(6 25 32 / 22%); }
+.csv-modal-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.csv-modal-eyebrow { margin: 0 0 5px; color: #508775; font-size: 9px; font-weight: 750; letter-spacing: 1px; }
+.csv-modal-heading h2 { margin: 0; color: #233a42; font-size: 20px; font-weight: 650; }
+.csv-close-button { display: grid; width: 32px; height: 32px; place-items: center; color: #6f7d81; background: transparent; border: 0; border-radius: 5px; cursor: pointer; }
+.csv-close-button:hover { background: #f1f5f4; }
+.csv-modal-copy { margin: 9px 0 18px; color: #74848a; font-size: 12px; line-height: 1.5; }
+.csv-file-drop { display: flex; min-height: 132px; align-items: center; flex-direction: column; justify-content: center; gap: 7px; padding: 16px; color: #43816e; background: #f5faf7; border: 1px dashed #9fc7b7; border-radius: 7px; text-align: center; cursor: pointer; }
+.csv-file-drop strong { color: #365b51; font-size: 12px; }
+.csv-file-drop span { max-width: 100%; color: #8a9b9b; font-size: 10px; overflow-wrap: anywhere; }
+.csv-file-drop input { width: 1px; height: 1px; overflow: hidden; opacity: 0; position: absolute; }
+.csv-file-drop:focus-within { outline: 3px solid #78b9aa; outline-offset: 2px; }
+.csv-safety-note { margin: 10px 0 0; color: #869496; font-size: 10px; line-height: 1.5; }
+.csv-success { margin: 12px 0 0; padding: 9px 10px; color: #32735e; background: #eff8f3; border-radius: 5px; font-size: 11px; }
+.csv-errors { max-height: 180px; overflow: auto; margin-top: 12px; padding: 10px; color: #8f4c3e; background: #fff3ef; border: 1px solid #f1d8d0; border-radius: 5px; font-size: 10px; }
+.csv-errors ul { display: grid; gap: 6px; margin: 8px 0 0; padding-left: 17px; line-height: 1.4; }
+.csv-errors li span { font-weight: 700; }
+.csv-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.csv-cancel-button, .csv-submit-button { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border: 1px solid #dce5e5; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; }
+.csv-cancel-button { color: #66777b; background: #fff; }
+.csv-submit-button { color: #fff; background: #1b7865; border-color: #1b7865; }
+.csv-submit-button:disabled, .csv-cancel-button:disabled { cursor: wait; opacity: .6; }
+.csv-spinner { animation: csv-spin 900ms linear infinite; }
+@keyframes csv-spin { to { transform: rotate(360deg); } }
+@media (max-width: 700px) { .csv-workspace { width: 100%; flex-wrap: wrap; } .csv-workspace select { flex: 1; max-width: none; } .csv-status { top: 52px; right: 12px; } .csv-modal { padding: 18px; } }
