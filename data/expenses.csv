@@ -1,3 +1,3 @@
 expense_id,date,description,category,amount,payment_method,notes,payment_id
-exp-dummy,2026-12-19,Dummy expense,Example Category,12.34,Card,Dummy data row,pay-dummy
+
 1,2026-12-01,Bond,House,R200.00,Debit Order,Monthly payment,1
