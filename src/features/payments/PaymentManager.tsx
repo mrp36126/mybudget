@@ -88,8 +88,8 @@ export function PaymentManager({
       setFormError('Enter an expected amount greater than zero with no more than two decimal places.')
       return
     }
-    if (!Number.isInteger(form.dueDay) || form.dueDay < 1 || form.dueDay > 31) {
-      setFormError('Due day must be a whole number from 1 to 31.')
+    if (!Number.isInteger(form.dueDay) || (form.dueDay !== 1 && form.dueDay !== 20)) {
+      setFormError('Due day must be 1 or 20.')
       return
     }
 
@@ -189,7 +189,7 @@ function PaymentFormDialog({
       <label>Description<input value={form.description} onChange={(event) => update('description', event.target.value)} maxLength={100} required /></label>
       <label>Category<input list="payment-category-options" value={form.category} onChange={(event) => update('category', event.target.value)} maxLength={60} required /><datalist id="payment-category-options">{categories.map((category) => <option key={category} value={category} />)}</datalist></label>
       <label>Expected monthly amount<input inputMode="decimal" value={form.expectedAmount} onChange={(event) => update('expectedAmount', event.target.value)} placeholder="0.00" required /></label>
-      <label>Due day<input type="number" min="1" max="31" step="1" value={form.dueDay} onChange={(event) => update('dueDay', Number(event.target.value))} required /></label>
+      <label>Due date<select value={form.dueDay} onChange={(event) => update('dueDay', Number(event.target.value))}><option value={1}>1st of the month</option><option value={20}>20th of the month</option></select></label>
       <label>Status<select value={form.status} onChange={(event) => update('status', event.target.value as PaymentForm['status'])}><option>Outstanding</option><option>Partially paid</option><option>Paid</option></select></label>
       <label className="payment-active-toggle"><input type="checkbox" checked={form.active} onChange={(event) => update('active', event.target.checked)} />Active payment</label>
       <label className="form-wide">Notes<textarea value={form.notes} onChange={(event) => update('notes', event.target.value)} rows={3} maxLength={500} /></label>

@@ -1,4 +1,46 @@
 .payment-summary-strip { display: flex; min-height: 43px; align-items: center; justify-content: space-between; gap: 12px; padding: 0 12px; color: #64777b; background: #f0f7f4; border: 1px solid #dfece5; border-radius: 6px; font-size: 10px; }
+.checklist-page { gap: 12px; }
+.checklist-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.checklist-summary > div { display: grid; gap: 4px; min-height: 84px; padding: 12px; background: #fff; border: 1px solid #e8edef; border-radius: 7px; }
+.checklist-summary span, .checklist-summary small { color: #8b999d; font-size: 9px; }
+.checklist-summary strong { color: #33484f; font-size: 16px; font-variant-numeric: tabular-nums; }
+.checklist-group { overflow: hidden; background: #fff; border: 1px solid #e8edef; border-radius: 7px; }
+.checklist-group-heading { min-height: 58px; display: flex; align-items: center; padding: 9px 12px; background: #f7faf9; border-bottom: 1px solid #edf1f1; }
+.checklist-group-heading > div { display: flex; align-items: center; gap: 9px; }
+.checklist-day-number { display: grid; width: 34px; height: 34px; place-items: center; color: #fff; background: #1b7865; border-radius: 50%; font-size: 12px; font-weight: 750; }
+.checklist-group-heading h2 { margin: 0; color: #40555b; font-size: 12px; }
+.checklist-group-heading p { margin: 3px 0 0; color: #91a09d; font-size: 9px; }
+.checklist-list { display: grid; }
+.checklist-row { display: grid; grid-template-columns: minmax(150px, 1fr) 120px 150px; align-items: center; gap: 12px; min-height: 66px; padding: 9px 12px; border-bottom: 1px solid #f0f3f3; }
+.checklist-row:last-child { border-bottom: 0; }
+.checklist-row-paid { background: #fbfdfc; }
+.checklist-payment-info { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.checklist-payment-info > div { display: grid; gap: 3px; min-width: 0; }
+.checklist-payment-info strong { overflow: hidden; color: #40545a; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.checklist-payment-info small { color: #96a3a6; font-size: 9px; }
+.checklist-status-icon { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; color: #aab6b8; background: #f1f4f3; border-radius: 50%; }
+.checklist-status-paid { color: #fff; background: #56a58a; }
+.checklist-amount { color: #40545a; font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
+.checklist-toggle { justify-self: end; display: grid; grid-template-columns: 1fr 1fr; width: 150px; padding: 3px; background: #edf2f1; border-radius: 6px; }
+.checklist-toggle button { min-height: 31px; color: #7d8e91; background: transparent; border: 0; border-radius: 4px; font-size: 9px; font-weight: 700; cursor: pointer; }
+.checklist-toggle button:disabled { cursor: not-allowed; opacity: .65; }
+.checklist-choice-active.checklist-choice-unpaid { color: #9a6847; background: #fff; box-shadow: 0 1px 4px rgb(38 61 67 / 8%); }
+.checklist-choice-active.checklist-choice-paid { color: #fff; background: #1b7865; }
+.checklist-empty { padding: 40px 12px; color: #95a1a5; background: #fff; border: 1px solid #e8edef; border-radius: 7px; text-align: center; }
+@media (max-width: 760px) {
+  .checklist-row { grid-template-columns: minmax(0, 1fr) 100px 140px; }
+}
+@media (max-width: 520px) {
+  .checklist-summary { grid-template-columns: 1fr 1fr; gap: 7px; }
+  .checklist-summary > div { min-height: 76px; padding: 10px; }
+  .checklist-summary > div:last-child { grid-column: 1 / -1; min-height: 58px; }
+  .checklist-group-heading { min-height: 54px; }
+  .checklist-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; min-height: 74px; padding: 9px 10px; }
+  .checklist-payment-info strong { font-size: 10px; }
+  .checklist-status-icon { width: 28px; height: 28px; }
+  .checklist-amount { grid-column: 2; grid-row: 1; font-size: 11px; }
+  .checklist-toggle { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+}
 .payment-summary-strip > span { display: inline-flex; align-items: center; gap: 7px; }
 .payment-summary-strip svg { color: #4a927b; }
 .payment-summary-strip strong { color: #345b50; font-size: 12px; font-variant-numeric: tabular-nums; }

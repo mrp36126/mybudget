@@ -1,2 +1,2 @@
 payment_id,description,category,expected_amount,due_day,status,active,notes
-pay-dummy,Dummy payment,Example Category,12.34,31,Outstanding,true,Dummy data row
+pay-dummy,Dummy payment,Example Category,12.34,20,Outstanding,true,Dummy data row

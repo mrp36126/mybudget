@@ -53,7 +53,7 @@ Dates use ISO format (`YYYY-MM-DD`). Amounts are positive decimal values with at
 | `data/categories.csv` | `category_id,category_name,description,active` |
 | `data/historical_expenses.csv` | `record_id,date,description,category,amount,payment_method,payment_id,notes` |
 
-`payment_id` may be blank for a one-time expense. `due_day` is a whole number from 1 to 31. Payment `status` must be `Paid`, `Partially paid`, or `Outstanding`; `active` must be `true` or `false`. Payment status in the interface is calculated from linked expense transactions for the selected month.
+`payment_id` may be blank for a one-time expense. `due_day` must be `1` or `20`. Payment `status` must be `Paid`, `Partially paid`, or `Outstanding`; `active` must be `true` or `false`. Payment status in the interface is calculated from linked expense transactions for the selected month.
 
 Historical rows are kept separately from current expenses. Do not put the same transaction in both files: the importer detects matching date, description, category, amount, and payment reference across them. IDs must be unique. Imports with invalid rows, duplicate IDs, or duplicate transactions do not partially apply.
 

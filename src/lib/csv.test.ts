@@ -36,6 +36,17 @@ describe('CSV data validation', () => {
     expect(result.issues[0].message).toContain('CSV columns do not match a supported template')
   })
 
+  it('rejects monthly payment due dates other than 1 or 20', () => {
+    const csv = [
+      CSV_HEADERS.monthlyPayments.join(','),
+      'pay-1,Rent,Housing,1000.00,15,Outstanding,true,',
+    ].join('\n')
+    const result = parseCsvText(csv, 'monthly_payments.csv')
+
+    expect(result.batch.monthlyPayments).toEqual([])
+    expect(result.issues.map((issue) => issue.message)).toContain('"due_day" must be 1 or 20.')
+  })
+
   it('detects existing IDs and duplicate transactions across expense files', () => {
     const existing = emptyBudgetData()
     existing.expenses.push({ expenseId: 'exp-1', date: '2026-12-17', description: 'Market', category: 'Groceries', amountCents: 4590, paymentMethod: 'Card', notes: '', paymentId: null })

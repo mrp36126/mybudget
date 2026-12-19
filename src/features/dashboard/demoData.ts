@@ -43,11 +43,11 @@ export const demoExpenses = [
 ] as const
 
 export const demoPayments = [
-  { paymentId: 'demo-bond', description: 'Bond', expectedAmountCents: 1715000, dueDay: 2, active: true },
-  { paymentId: 'demo-car', description: 'Vehicle instalment', expectedAmountCents: 650000, dueDay: 3, active: true },
-  { paymentId: 'demo-insurance', description: 'Insurance', expectedAmountCents: 245000, dueDay: 4, active: true },
-  { paymentId: 'demo-internet', description: 'Internet', expectedAmountCents: 99900, dueDay: 5, active: true },
-  { paymentId: 'demo-electricity', description: 'Electricity', expectedAmountCents: 220000, dueDay: 15, active: true },
+  { paymentId: 'demo-bond', description: 'Bond', expectedAmountCents: 1715000, dueDay: 1, active: true },
+  { paymentId: 'demo-car', description: 'Vehicle instalment', expectedAmountCents: 650000, dueDay: 1, active: true },
+  { paymentId: 'demo-insurance', description: 'Insurance', expectedAmountCents: 245000, dueDay: 1, active: true },
+  { paymentId: 'demo-internet', description: 'Internet', expectedAmountCents: 99900, dueDay: 1, active: true },
+  { paymentId: 'demo-electricity', description: 'Electricity', expectedAmountCents: 220000, dueDay: 20, active: true },
   { paymentId: 'demo-medical', description: 'Medical aid', expectedAmountCents: 335000, dueDay: 1, active: true },
   { paymentId: 'demo-water', description: 'Water', expectedAmountCents: 85000, dueDay: 20, active: true },
 ] as const

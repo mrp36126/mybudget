@@ -163,7 +163,7 @@ function parseRow(kind: CsvKind, row: CsvRow, fileName: string, rowNumber: numbe
     const expectedAmountCents = amount('expected_amount')
     const dueDayValue = required('due_day')
     const dueDay = Number(dueDayValue)
-    if (dueDayValue && (!/^\d{1,2}$/.test(dueDayValue) || dueDay < 1 || dueDay > 31)) issues.push({ fileName, row: rowNumber, message: '"due_day" must be a whole number from 1 to 31.' })
+    if (dueDayValue && (!/^\d{1,2}$/.test(dueDayValue) || (dueDay !== 1 && dueDay !== 20))) issues.push({ fileName, row: rowNumber, message: '"due_day" must be 1 or 20.' })
     const statusValue = required('status').toLowerCase()
     const statuses = { paid: 'Paid', 'partially paid': 'Partially paid', outstanding: 'Outstanding' } as const
     if (statusValue && !(statusValue in statuses)) issues.push({ fileName, row: rowNumber, message: '"status" must be Paid, Partially paid, or Outstanding.' })

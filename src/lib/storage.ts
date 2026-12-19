@@ -8,11 +8,19 @@ interface BudgetDatabase extends DBSchema {
   monthlyPayments: { key: string; value: MonthlyPaymentRecord }
   categories: { key: string; value: CategoryRecord }
   historicalExpenses: { key: string; value: HistoricalExpenseRecord }
+  monthlyPaymentChecks: { key: string; value: MonthlyPaymentCheck }
   meta: { key: string; value: boolean }
 }
 
+export interface MonthlyPaymentCheck {
+  key: string
+  monthKey: string
+  paymentId: string
+  paid: boolean
+}
+
 const databaseName = 'mybudget-local'
-const databaseVersion = 1
+const databaseVersion = 2
 
 function openBudgetDatabase() {
   return openDB<BudgetDatabase>(databaseName, databaseVersion, {
@@ -21,6 +29,7 @@ function openBudgetDatabase() {
       if (!database.objectStoreNames.contains('monthlyPayments')) database.createObjectStore('monthlyPayments', { keyPath: 'paymentId' })
       if (!database.objectStoreNames.contains('categories')) database.createObjectStore('categories', { keyPath: 'categoryId' })
       if (!database.objectStoreNames.contains('historicalExpenses')) database.createObjectStore('historicalExpenses', { keyPath: 'recordId' })
+      if (!database.objectStoreNames.contains('monthlyPaymentChecks')) database.createObjectStore('monthlyPaymentChecks', { keyPath: 'key' })
       if (!database.objectStoreNames.contains('meta')) database.createObjectStore('meta')
     },
   })
@@ -215,6 +224,32 @@ export async function deleteMonthlyPayment(paymentId: string) {
   try {
     const transaction = database.transaction('monthlyPayments', 'readwrite')
     await transaction.objectStore('monthlyPayments').delete(paymentId)
+    await transaction.done
+  } finally {
+    database.close()
+  }
+}
+
+export async function loadMonthlyPaymentChecks(monthKey: string): Promise<MonthlyPaymentCheck[]> {
+  const database = await openBudgetDatabase()
+  try {
+    const records = await database.getAll('monthlyPaymentChecks')
+    return records.filter((record) => record.monthKey === monthKey)
+  } finally {
+    database.close()
+  }
+}
+
+export async function setMonthlyPaymentCheck(monthKey: string, paymentId: string, paid: boolean) {
+  const database = await openBudgetDatabase()
+  try {
+    const transaction = database.transaction('monthlyPaymentChecks', 'readwrite')
+    await transaction.objectStore('monthlyPaymentChecks').put({
+      key: `${monthKey}:${paymentId}`,
+      monthKey,
+      paymentId,
+      paid,
+    })
     await transaction.done
   } finally {
     database.close()

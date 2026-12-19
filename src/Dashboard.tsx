@@ -45,6 +45,7 @@ import {
 import { CsvWorkspace } from './features/data-management/CsvWorkspace'
 import { ExpenseManager } from './features/expenses/ExpenseManager'
 import { PaymentManager } from './features/payments/PaymentManager'
+import { MonthlyChecklist } from './features/payments/MonthlyChecklist'
 import { ReportCenter } from './features/reports/ReportCenter'
 import type { BudgetData, ExpenseRecord, MonthlyPaymentRecord } from './domain/models'
 import { emptyBudgetData } from './domain/models'
@@ -63,7 +64,7 @@ const sum = (items: readonly { amountCents: number }[]) =>
 function Dashboard() {
   const [month, setMonth] = useState(() => startOfMonth(new Date()))
   const [menuOpen, setMenuOpen] = useState(false)
-  const [activeView, setActiveView] = useState<'dashboard' | 'expenses' | 'payments' | 'reports'>('dashboard')
+  const [activeView, setActiveView] = useState<'dashboard' | 'expenses' | 'checklist' | 'payments' | 'reports'>('dashboard')
   const [budgetData, setBudgetData] = useState<BudgetData>(emptyBudgetData)
   const [storageReady, setStorageReady] = useState(false)
 
@@ -190,6 +191,7 @@ function Dashboard() {
           <p className="nav-caption">WORKSPACE</p>
           <button className={`nav-item${activeView === 'dashboard' ? ' nav-item-active' : ''}`} aria-current={activeView === 'dashboard' ? 'page' : undefined} onClick={() => { setActiveView('dashboard'); setMenuOpen(false) }}><LayoutDashboard size={18} /><span>Dashboard</span></button>
           <button className={`nav-item${activeView === 'expenses' ? ' nav-item-active' : ''}`} aria-current={activeView === 'expenses' ? 'page' : undefined} onClick={() => { setActiveView('expenses'); setMenuOpen(false) }}><CreditCard size={18} /><span>Expenses</span></button>
+          <button className={`nav-item${activeView === 'checklist' ? ' nav-item-active' : ''}`} aria-current={activeView === 'checklist' ? 'page' : undefined} onClick={() => { setActiveView('checklist'); setMenuOpen(false) }}><Bell size={18} /><span>To pay this month</span></button>
           <button className={`nav-item${activeView === 'payments' ? ' nav-item-active' : ''}`} aria-current={activeView === 'payments' ? 'page' : undefined} onClick={() => { setActiveView('payments'); setMenuOpen(false) }}><CalendarDays size={18} /><span>Monthly payments</span></button>
           <button className={`nav-item${activeView === 'reports' ? ' nav-item-active' : ''}`} aria-current={activeView === 'reports' ? 'page' : undefined} onClick={() => { setActiveView('reports'); setMenuOpen(false) }}><FileChartColumnIncreasing size={18} /><span>History &amp; reports</span></button>
         </nav>
@@ -208,7 +210,7 @@ function Dashboard() {
       <main className="main-area">
         <header className="topbar">
           <button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setMenuOpen(true)}><Menu size={21} /></button>
-          <div className="breadcrumb"><span>Workspace</span><span>/</span><strong>{activeView === 'dashboard' ? 'Dashboard' : activeView === 'expenses' ? 'Expenses' : activeView === 'payments' ? 'Monthly payments' : 'History & reports'}</strong></div>
+          <div className="breadcrumb"><span>Workspace</span><span>/</span><strong>{activeView === 'dashboard' ? 'Dashboard' : activeView === 'expenses' ? 'Expenses' : activeView === 'checklist' ? 'To pay this month' : activeView === 'payments' ? 'Monthly payments' : 'History & reports'}</strong></div>
           <div className="topbar-actions">
             <span className="offline-indicator"><i className="offline-dot" />Available offline</span>
             <button className="icon-button notification-button" aria-label="Payment reminders" title="Payment reminders">
@@ -222,8 +224,8 @@ function Dashboard() {
           <section className="page-heading">
             <div>
               <p className="eyebrow">YOUR MONEY, CLEARLY</p>
-              <h1>{activeView === 'dashboard' ? 'Dashboard' : activeView === 'expenses' ? 'Expenses' : activeView === 'payments' ? 'Monthly payments' : 'History & reports'}</h1>
-              <p className="page-subtitle">{activeView === 'dashboard' ? 'A thoughtful view of your expenses and upcoming payments.' : activeView === 'expenses' ? 'Search, review, and manage recorded transactions.' : activeView === 'payments' ? 'Track expected amounts, what has been paid, and remaining balances.' : 'Compare historical spending and export filtered reports.'}</p>
+              <h1>{activeView === 'dashboard' ? 'Dashboard' : activeView === 'expenses' ? 'Expenses' : activeView === 'checklist' ? 'To pay this month' : activeView === 'payments' ? 'Monthly payments' : 'History & reports'}</h1>
+              <p className="page-subtitle">{activeView === 'dashboard' ? 'A thoughtful view of your expenses and upcoming payments.' : activeView === 'expenses' ? 'Search, review, and manage recorded transactions.' : activeView === 'checklist' ? 'Your fixed expenses grouped by the 1st and 20th.' : activeView === 'payments' ? 'Track expected amounts, what has been paid, and remaining balances.' : 'Compare historical spending and export filtered reports.'}</p>
             </div>
             <div className="heading-actions">
               <CsvWorkspace onImported={reloadData} />
@@ -347,6 +349,8 @@ function Dashboard() {
           <footer className="page-footer"><span><ShieldCheck size={14} />Your financial data stays on this device.</span><span>{usingDemo ? 'Demo dashboard' : 'Local data'} · South African Rand (ZAR)</span></footer>
           </> : activeView === 'expenses'
             ? <ExpenseManager expenses={expensesForManagement} payments={paymentsForManagement} categories={sourceCategories.map((item) => item.name)} demoMode={usingDemo} onChanged={reloadData} />
+            : activeView === 'checklist'
+              ? <MonthlyChecklist payments={paymentsForManagement} expenses={expensesForPaymentHistory} selectedMonth={month} demoMode={usingDemo} onChanged={reloadData} />
             : activeView === 'payments'
               ? <PaymentManager payments={paymentsForManagement} expenses={expensesForPaymentHistory} categories={sourceCategories.map((item) => item.name)} selectedMonth={month} demoMode={usingDemo} onChanged={reloadData} />
               : <ReportCenter expenses={expensesForPaymentHistory} payments={paymentsForManagement} categories={sourceCategories.map((item) => item.name)} selectedMonth={month} />}
