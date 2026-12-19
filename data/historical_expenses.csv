@@ -1,4 +1,4 @@
 record_id,date,description,category,amount,payment_method,payment_id,notes
-hist-dummy,2025-01-01,Dummy historical expense,Example Category,12.34,Card,pay-dummy,Dummy data row
+
 1,2024-12-20,House,Bond,R100.00,Debit order,1,monthly payment
 2,2025-12-20,House,Bond,R200.00,Debit order,2,monthly payment
