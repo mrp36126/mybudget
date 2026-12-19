@@ -1,5 +1,4 @@
 category_id,category_name,description,active
-cat-dummy,Example Category,Dummy data row,true
 1,House,Bond,true
 2,House,Rates and taxes,true
 3,House,Alarm,true.
