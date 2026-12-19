@@ -5,7 +5,8 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  publicDir: false,
+  base: '/mybudget/',
+  publicDir: 'public',
   plugins: [
     react(),
     tailwindcss(),
@@ -18,7 +19,8 @@ export default defineConfig({
         theme_color: '#142a36',
         background_color: '#f5f7f8',
         display: 'standalone',
-        start_url: '/',
+        start_url: './',
+        scope: './',
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
