@@ -1,1 +1,2 @@
 category_id,category_name,description,active
+cat-dummy,Example Category,Dummy data row,true

@@ -1,1 +1,2 @@
 record_id,date,description,category,amount,payment_method,payment_id,notes
+hist-dummy,2025-01-01,Dummy historical expense,Example Category,12.34,Card,pay-dummy,Dummy data row
