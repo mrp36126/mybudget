@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { deleteDB } from 'idb'
 import { CSV_HEADERS } from './csv'
-import { deleteExpense, deleteMonthlyPayment, exportBackupJson, ImportValidationError, importCsvFiles, loadBudgetData, parseBackupText, restoreBackupFile, saveExpense, saveMonthlyPayment } from './storage'
+import { clearLocalData, deleteExpense, deleteMonthlyPayment, exportBackupJson, ImportValidationError, importCsvFiles, loadBudgetData, parseBackupText, restoreBackupFile, saveExpense, saveMonthlyPayment } from './storage'
 
 const databaseName = 'mybudget-local'
 
@@ -78,6 +78,28 @@ describe('local CSV persistence', () => {
     const restored = await loadBudgetData()
     expect(restored.expenses).toHaveLength(1)
     expect(restored.expenses[0].description).toBe('Backup record')
+  })
+
+  it('clears all stored app activity', async () => {
+    await saveMonthlyPayment({
+      paymentId: 'pay-1',
+      description: 'Internet',
+      category: 'Utilities',
+      expectedAmountCents: 89900,
+      dueDay: 1,
+      status: 'Outstanding',
+      active: true,
+      notes: '',
+    }, 'create')
+
+    await clearLocalData()
+
+    const cleared = await loadBudgetData()
+    expect(cleared.initialized).toBe(true)
+    expect(cleared.expenses).toEqual([])
+    expect(cleared.monthlyPayments).toEqual([])
+    expect(cleared.categories).toEqual([])
+    expect(cleared.historicalExpenses).toEqual([])
   })
 
   it('rejects a corrupt backup before saving any records', async () => {

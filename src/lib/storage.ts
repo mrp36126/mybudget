@@ -263,6 +263,27 @@ export async function downloadCsv(kind: CsvKind) {
   triggerDownload(blob, `${kind === 'monthlyPayments' ? 'monthly_payments' : 'historical_expenses'}.csv`)
 }
 
+export async function clearLocalData() {
+  const database = await openBudgetDatabase()
+  try {
+    const transaction = database.transaction(
+      ['expenses', 'monthlyPayments', 'categories', 'historicalExpenses', 'monthlyPaymentChecks', 'meta'],
+      'readwrite',
+    )
+    await Promise.all([
+      transaction.objectStore('expenses').clear(),
+      transaction.objectStore('monthlyPayments').clear(),
+      transaction.objectStore('categories').clear(),
+      transaction.objectStore('historicalExpenses').clear(),
+      transaction.objectStore('monthlyPaymentChecks').clear(),
+      transaction.objectStore('meta').put(true, 'initialized'),
+      transaction.done,
+    ])
+  } finally {
+    database.close()
+  }
+}
+
 export function emptyDataForUi(): BudgetData {
   return emptyBudgetData()
 }

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { Download, FileUp, LoaderCircle, RotateCcw, X } from 'lucide-react'
+import { Download, FileUp, LoaderCircle, RotateCcw, Trash2, X } from 'lucide-react'
 import type { CsvIssue } from '../../domain/models'
-import { ImportValidationError, downloadBackupJson, downloadCsv, importCsvFiles, restoreBackupFile } from '../../lib/storage'
+import { clearLocalData, ImportValidationError, downloadBackupJson, downloadCsv, importCsvFiles, restoreBackupFile } from '../../lib/storage'
 import type { CsvKind } from '../../lib/csv'
 import './CsvWorkspace.css'
 
@@ -73,6 +73,21 @@ export function CsvWorkspace({ onImported }: { onImported: () => Promise<void> }
     setRestoreMessage('')
   }
 
+  async function handleClear() {
+    if (!window.confirm('Clear all app activity, payment status, expenses, and imported records? This cannot be undone.')) return
+    setBusy(true)
+    setMessage('')
+    try {
+      await clearLocalData()
+      await onImported()
+      setMessage('All app activity was cleared. You can now import the latest CSV files.')
+    } catch {
+      setMessage('The local data could not be cleared.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function handleRestore(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!backupFile) return
@@ -108,6 +123,9 @@ export function CsvWorkspace({ onImported }: { onImported: () => Promise<void> }
         </button>
         <button className="csv-export-button csv-restore-trigger" type="button" onClick={() => setRestoreDialogOpen(true)} title="Restore a JSON backup">
           <RotateCcw size={15} /><span>Restore</span>
+        </button>
+        <button className="csv-export-button" type="button" onClick={() => void handleClear()} disabled={busy} title="Clear all local app activity">
+          <Trash2 size={15} /><span>Clear all</span>
         </button>
       </div>
       {message && !dialogOpen && <span className="csv-status" role="status">{message}</span>}
