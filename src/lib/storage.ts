@@ -21,7 +21,7 @@ export interface MonthlyPaymentCheck {
 }
 
 const databaseName = 'mybudget-local'
-const databaseVersion = 2
+const databaseVersion = 3
 
 function openBudgetDatabase() {
   return openDB<BudgetDatabase>(databaseName, databaseVersion, {

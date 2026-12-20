@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { deleteDB } from 'idb'
 import { CSV_HEADERS } from './csv'
-import { clearLocalData, deleteExpense, deleteMonthlyPayment, exportBackupJson, ImportValidationError, importCsvFiles, loadBudgetData, parseBackupText, restoreBackupFile, saveExpense, saveMonthlyPayment } from './storage'
+import { clearLocalData, deleteExpense, deleteMonthlyPayment, deleteRewardPurchase, exportBackupJson, ImportValidationError, importCsvFiles, loadBudgetData, loadRewardPurchases, parseBackupText, restoreBackupFile, saveExpense, saveMonthlyPayment, saveRewardPurchase } from './storage'
 
 const databaseName = 'mybudget-local'
 
@@ -78,6 +78,23 @@ describe('local CSV persistence', () => {
     const restored = await loadBudgetData()
     expect(restored.expenses).toHaveLength(1)
     expect(restored.expenses[0].description).toBe('Backup record')
+  })
+
+  it('saves and deletes a rewards purchase', async () => {
+    await saveRewardPurchase({
+      purchaseId: 'reward-1',
+      date: '2026-12-20',
+      category: 'Groceries',
+      amountCents: 12550,
+      notes: 'Checkers',
+    })
+
+    expect(await loadRewardPurchases()).toEqual([
+      expect.objectContaining({ purchaseId: 'reward-1', amountCents: 12550 }),
+    ])
+
+    await deleteRewardPurchase('reward-1')
+    expect(await loadRewardPurchases()).toEqual([])
   })
 
   it('clears all stored app activity', async () => {

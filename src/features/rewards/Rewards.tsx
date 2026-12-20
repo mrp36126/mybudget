@@ -38,6 +38,7 @@ export function Rewards({ selectedMonth, demoMode }: { selectedMonth: Date; demo
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setError('')
     const amountCents = parseAmountCents(amount)
     if (!amountCents) {
       setError('Enter an amount greater than zero with no more than two decimal places.')
@@ -47,18 +48,21 @@ export function Rewards({ selectedMonth, demoMode }: { selectedMonth: Date; demo
       setError(`Capture purchases from ${format(parseISO(periodStartKey), 'dd/MM/yyyy')} to ${format(parseISO(periodEndKey), 'dd/MM/yyyy')}.`)
       return
     }
-    await saveRewardPurchase({
-      purchaseId: crypto.randomUUID(),
-      date,
-      category,
-      amountCents,
-      notes: notes.trim(),
-    })
-    setPurchases(await loadRewardPurchases())
-    setFormOpen(false)
-    setAmount('')
-    setNotes('')
-    setError('')
+    try {
+      await saveRewardPurchase({
+        purchaseId: crypto.randomUUID(),
+        date,
+        category,
+        amountCents,
+        notes: notes.trim(),
+      })
+      setPurchases(await loadRewardPurchases())
+      setFormOpen(false)
+      setAmount('')
+      setNotes('')
+    } catch (submissionError) {
+      setError(submissionError instanceof Error ? submissionError.message : 'The purchase could not be saved.')
+    }
   }
 
   async function remove(purchaseId: string) {
