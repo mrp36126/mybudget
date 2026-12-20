@@ -3,6 +3,7 @@ import { format } from 'date-fns'
 import { Check, Circle } from 'lucide-react'
 import type { ExpenseRecord, MonthlyPaymentRecord } from '../../domain/models'
 import { deleteExpense, loadMonthlyPaymentChecks, saveExpense, setMonthlyPaymentCheck } from '../../lib/storage'
+import { getPaymentCycleExpenseDate, getPaymentCycleMonthKeys, isExpenseInPaymentCycle } from '../../lib/paymentCycle'
 import './PaymentManager.css'
 
 export function MonthlyChecklist({
@@ -19,6 +20,7 @@ export function MonthlyChecklist({
   onChanged: () => Promise<void>
 }) {
   const monthKey = format(selectedMonth, 'yyyy-MM')
+  const cycleDates = getPaymentCycleMonthKeys(selectedMonth)
   const [checks, setChecks] = useState<Record<string, boolean>>({})
   const [busyId, setBusyId] = useState('')
 
@@ -35,7 +37,8 @@ export function MonthlyChecklist({
   const activePayments = payments.filter((payment) => payment.active)
   const rows = activePayments.map((payment) => {
     const paidCents = expenses
-      .filter((expense) => expense.paymentId === payment.paymentId && expense.date.startsWith(monthKey))
+      .filter((expense) => expense.paymentId === payment.paymentId
+        && isExpenseInPaymentCycle(expense.date, selectedMonth))
       .reduce((total, expense) => total + expense.amountCents, 0)
     const recordedPaid = paidCents >= payment.expectedAmountCents
     const paid = Object.prototype.hasOwnProperty.call(checks, payment.paymentId)
@@ -60,13 +63,14 @@ export function MonthlyChecklist({
       await setMonthlyPaymentCheck(monthKey, payment.paymentId, paid)
       if (paid) {
         const paidCents = expenses
-          .filter((expense) => expense.paymentId === payment.paymentId && expense.date.startsWith(monthKey))
+          .filter((expense) => expense.paymentId === payment.paymentId
+            && isExpenseInPaymentCycle(expense.date, selectedMonth))
           .reduce((total, expense) => total + expense.amountCents, 0)
         const remainingCents = Math.max(payment.expectedAmountCents - paidCents, 0)
         if (remainingCents > 0) {
           await saveExpense({
-            expenseId: `checklist-${monthKey}-${payment.paymentId}`,
-            date: `${monthKey}-${checklistDueDay(payment.dueDay).toString().padStart(2, '0')}`,
+            expenseId: checklistExpenseId(monthKey, payment.paymentId, payment.dueDay),
+            date: getPaymentCycleExpenseDate(selectedMonth, payment.dueDay),
             description: payment.description,
             category: payment.category,
             amountCents: remainingCents,
@@ -76,7 +80,7 @@ export function MonthlyChecklist({
           }, 'create')
         }
       } else {
-        await deleteExpense(`checklist-${monthKey}-${payment.paymentId}`)
+        await deleteExpense(checklistExpenseId(monthKey, payment.paymentId, payment.dueDay))
       }
       setChecks((current) => ({ ...current, [payment.paymentId]: paid }))
       await onChanged()
@@ -91,15 +95,15 @@ export function MonthlyChecklist({
       <div className="checklist-summary" aria-label="Monthly payment checklist summary">
         <div><span>To pay</span><strong>{formatZar(outstandingAmount)}</strong><small>{outstandingCount} payment{outstandingCount === 1 ? '' : 's'} remaining</small></div>
         <div><span>Paid</span><strong>{formatZar(paidAmount)}</strong><small>{paidCount} of {rows.length} complete</small></div>
-        <div><span>Month</span><strong>{format(selectedMonth, 'MMMM yyyy')}</strong><small>Only due dates: 1st and 20th</small></div>
+        <div><span>Month</span><strong>{format(selectedMonth, 'MMMM yyyy')}</strong><small>{cycleDates.currentMonthKey.slice(-2) === '12' ? '20 December - 1 January' : `20 ${format(selectedMonth, 'MMMM')} - 1 ${format(new Date(`${cycleDates.nextMonthKey}-01T00:00:00`), 'MMMM')}`}</small></div>
       </div>
       {demoMode && <p className="read-only-notice">Demo payments are read-only. Import and save your CSV data to manage payment status.</p>}
-      {rows.length ? ([1, 20] as const).map((day) => {
+      {rows.length ? ([20, 1] as const).map((day) => {
         const dayRows = rows.filter((row) => checklistDueDay(row.payment.dueDay) === day)
         return dayRows.length ? (
           <section className="checklist-group" key={day} aria-labelledby={`checklist-day-${day}`}>
             <div className="checklist-group-heading">
-              <div><span className="checklist-day-number">{day}</span><div><h2 id={`checklist-day-${day}`}>{day === 1 ? '1st of the month' : '20th of the month'}</h2><p>{dayRows.filter((row) => row.paid).length} of {dayRows.length} paid</p></div></div>
+              <div><span className="checklist-day-number">{day}</span><div><h2 id={`checklist-day-${day}`}>{day === 20 ? `20th ${format(selectedMonth, 'MMMM')}` : `1st ${format(new Date(`${cycleDates.nextMonthKey}-01T00:00:00`), 'MMMM')}`}</h2><p>{dayRows.filter((row) => row.paid).length} of {dayRows.length} paid</p></div></div>
             </div>
             <div className="checklist-list">
               {dayRows.map(({ payment, paid }) => (
@@ -122,6 +126,10 @@ export function MonthlyChecklist({
 
 function checklistDueDay(dueDay: number) {
   return dueDay === 1 ? 1 : 20
+}
+
+function checklistExpenseId(monthKey: string, paymentId: string, dueDay: number) {
+  return `checklist-${monthKey}-${dueDay}-${paymentId}`
 }
 
 function formatZar(amountCents: number) {

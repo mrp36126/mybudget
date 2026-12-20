@@ -48,6 +48,7 @@ import { ReportCenter } from './features/reports/ReportCenter'
 import type { BudgetData, ExpenseRecord, MonthlyPaymentRecord } from './domain/models'
 import { emptyBudgetData } from './domain/models'
 import { loadBudgetData } from './lib/storage'
+import { isExpenseInPaymentCycle } from './lib/paymentCycle'
 import './Dashboard.css'
 
 const amountFormat = new Intl.NumberFormat('en-US', {
@@ -103,11 +104,9 @@ function Dashboard() {
     }))
     : budgetData.monthlyPayments
   const monthKey = format(month, 'yyyy-MM')
-  const monthExpenses = sourceExpenses.filter((item) => item.date.startsWith(monthKey))
-  const previousKey = format(addMonths(month, -1), 'yyyy-MM')
-  const yearAgoKey = format(addMonths(month, -12), 'yyyy-MM')
-  const previousExpenses = sourceExpenses.filter((item) => item.date.startsWith(previousKey))
-  const yearAgoExpenses = sourceExpenses.filter((item) => item.date.startsWith(yearAgoKey))
+  const monthExpenses = sourceExpenses.filter((item) => isExpenseInPaymentCycle(item.date, month))
+  const previousExpenses = sourceExpenses.filter((item) => isExpenseInPaymentCycle(item.date, addMonths(month, -1)))
+  const yearAgoExpenses = sourceExpenses.filter((item) => isExpenseInPaymentCycle(item.date, addMonths(month, -12)))
   const total = sum(monthExpenses)
   const previousTotal = sum(previousExpenses)
   const yearAgoTotal = sum(yearAgoExpenses)
@@ -138,10 +137,9 @@ function Dashboard() {
 
   const trend = Array.from({ length: 6 }, (_, index) => {
     const entryMonth = addMonths(month, index - 5)
-    const key = format(entryMonth, 'yyyy-MM')
     return {
       month: format(entryMonth, 'MMM'),
-      amountCents: sum(sourceExpenses.filter((item) => item.date.startsWith(key))),
+      amountCents: sum(sourceExpenses.filter((item) => isExpenseInPaymentCycle(item.date, entryMonth))),
     }
   })
 
@@ -217,7 +215,7 @@ function Dashboard() {
             <div>
               <p className="eyebrow">YOUR MONEY, CLEARLY</p>
               <h1>{activeView === 'dashboard' ? 'Dashboard' : activeView === 'checklist' ? 'To pay this month' : 'History'}</h1>
-              <p className="page-subtitle">{activeView === 'dashboard' ? 'A thoughtful view of your expenses and upcoming payments.' : activeView === 'checklist' ? 'Your fixed expenses grouped by the 1st and 20th.' : 'Compare historical spending and export filtered reports.'}</p>
+              <p className="page-subtitle">{activeView === 'dashboard' ? 'A thoughtful view of your expenses and upcoming payments.' : activeView === 'checklist' ? 'Your 20th and following 1st grouped as one payment month.' : 'Compare historical spending and export filtered reports.'}</p>
             </div>
             <div className="heading-actions">
               <CsvWorkspace onImported={reloadData} />
@@ -332,7 +330,7 @@ function Dashboard() {
               <span className="outstanding-total">{money(outstanding)} outstanding</span>
             </div>
             {reminders.length ? <div className="payment-alert-list">{reminders.map((item) => <div className="payment-alert" key={item.paymentId}>
-              <span className="payment-alert-main"><strong>{item.description}</strong><small>Due {String(item.dueDay).padStart(2, '0')}/{format(month, 'MM/yyyy')}</small></span>
+              <span className="payment-alert-main"><strong>{item.description}</strong><small>{item.dueDay === 20 ? `Due 20/${format(month, 'MM/yyyy')}` : `Due 01/${format(addMonths(month, 1), 'MM/yyyy')}`}</small></span>
               <span className="payment-progress-wrap"><i><span style={{ width: `${Math.min(item.paidCents / item.expectedAmountCents * 100, 100)}%` }} /></i><small>{item.paidCents ? 'Partially paid' : 'Outstanding'}</small></span>
               <span className="payment-balance"><small>Remaining</small><strong>{money(item.outstandingCents)}</strong></span>
               <button className="icon-button" disabled aria-label={`More options for ${item.description}`}><MoreHorizontal size={18} /></button>
