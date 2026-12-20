@@ -11,7 +11,13 @@
 .checklist-group-heading h2 { margin: 0; color: #40555b; font-size: 12px; }
 .checklist-group-heading p { margin: 3px 0 0; color: #91a09d; font-size: 9px; }
 .checklist-list { display: grid; }
-.checklist-row { display: grid; grid-template-columns: minmax(150px, 1fr) 120px 150px; align-items: center; gap: 12px; min-height: 66px; padding: 9px 12px; border-bottom: 1px solid #f0f3f3; }
+.checklist-row, .checklist-column-headings { display: grid; grid-template-columns: minmax(220px, 1fr) 90px 90px 90px 150px; align-items: center; gap: 12px; }
+.checklist-row { min-height: 66px; padding: 9px 12px; border-bottom: 1px solid #f0f3f3; }
+.checklist-column-headings { min-height: 30px; padding: 0 12px; color: #96a3a6; border-bottom: 1px solid #edf1f1; font-size: 8px; font-weight: 700; text-transform: uppercase; }
+.checklist-column-headings span:not(:first-child) { text-align: right; }
+.checklist-column-headings span:last-child { text-align: right; }
+.checklist-expense-icon { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; overflow: hidden; color: #fff; background: #718c87; border-radius: 7px; font-size: 10px; font-weight: 800; }
+.checklist-history-amount { color: #6b7d80; font-size: 11px; font-variant-numeric: tabular-nums; text-align: right; }
 .checklist-row:last-child { border-bottom: 0; }
 .checklist-row-paid { background: #fbfdfc; }
 .checklist-payment-info { display: flex; align-items: center; gap: 9px; min-width: 0; }
@@ -33,16 +39,19 @@
 .checklist-choice-active.checklist-choice-paid { color: #fff; background: #1b7865; }
 .checklist-empty { padding: 40px 12px; color: #95a1a5; background: #fff; border: 1px solid #e8edef; border-radius: 7px; text-align: center; }
 @media (max-width: 760px) {
-  .checklist-row { grid-template-columns: minmax(0, 1fr) 100px 140px; }
+  .checklist-row, .checklist-column-headings { grid-template-columns: minmax(180px, 1fr) 82px 82px 82px 140px; }
 }
 @media (max-width: 520px) {
   .checklist-summary { grid-template-columns: 1fr 1fr; gap: 7px; }
   .checklist-summary > div { min-height: 76px; padding: 10px; }
   .checklist-summary > div:last-child { grid-column: 1 / -1; min-height: 58px; }
   .checklist-group-heading { min-height: 54px; }
+  .checklist-column-headings { display: none; }
   .checklist-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; min-height: 74px; padding: 9px 10px; }
   .checklist-payment-info strong { font-size: 10px; }
   .checklist-status-icon { width: 28px; height: 28px; }
+  .checklist-history-amount { display: none; }
+  .checklist-amount-edit { grid-column: 2; grid-row: 1; }
   .checklist-amount { grid-column: 2; grid-row: 1; font-size: 11px; }
   .checklist-toggle { grid-column: 1 / -1; grid-row: 2; width: 100%; }
 }

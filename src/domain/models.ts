@@ -13,6 +13,7 @@ export interface MonthlyPaymentRecord {
   paymentId: string
   description: string
   category: string
+  iconKey?: string
   expectedAmountCents: number
   dueDay: number
   status: 'Paid' | 'Partially paid' | 'Outstanding'

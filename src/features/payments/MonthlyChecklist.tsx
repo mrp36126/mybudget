@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { format } from 'date-fns'
+import { addMonths, format } from 'date-fns'
 import { Check, Circle, Pencil, Plus, X } from 'lucide-react'
 import type { ExpenseRecord, MonthlyPaymentRecord } from '../../domain/models'
 import { parseAmountCents } from '../../lib/csv'
@@ -26,6 +26,7 @@ export function MonthlyChecklist({
   const [busyId, setBusyId] = useState('')
   const [editingPayment, setEditingPayment] = useState<MonthlyPaymentRecord | null>(null)
   const [paymentAmount, setPaymentAmount] = useState('')
+  const [paymentIcon, setPaymentIcon] = useState('')
   const [expenseOpen, setExpenseOpen] = useState(false)
   const [expenseDescription, setExpenseDescription] = useState('')
   const [expenseCategory, setExpenseCategory] = useState('')
@@ -102,6 +103,7 @@ export function MonthlyChecklist({
   function openPaymentAmount(payment: MonthlyPaymentRecord) {
     setEditingPayment(payment)
     setPaymentAmount((payment.expectedAmountCents / 100).toFixed(2))
+    setPaymentIcon(payment.iconKey ?? '')
     setFormError('')
   }
 
@@ -114,7 +116,11 @@ export function MonthlyChecklist({
       return
     }
     try {
-      await saveMonthlyPayment({ ...editingPayment, expectedAmountCents: amountCents }, 'update')
+      await saveMonthlyPayment({
+        ...editingPayment,
+        expectedAmountCents: amountCents,
+        iconKey: paymentIcon.trim(),
+      }, 'update')
       setEditingPayment(null)
       await onChanged()
     } catch (error) {
@@ -181,13 +187,19 @@ export function MonthlyChecklist({
               <div><span className="checklist-day-number">{day}</span><div><h2 id={`checklist-day-${day}`}>{day === 20 ? `20th ${format(selectedMonth, 'MMMM')}` : `1st ${format(new Date(`${cycleDates.nextMonthKey}-01T00:00:00`), 'MMMM')}`}</h2><p>{dayRows.filter((row) => row.paid).length} of {dayRows.length} paid</p></div></div>
             </div>
             <div className="checklist-list">
+              <div className="checklist-column-headings" aria-hidden="true">
+                <span>Expense</span><span>{selectedMonth.getFullYear() - 2}</span><span>{selectedMonth.getFullYear() - 1}</span><span>{format(selectedMonth, 'yyyy')}</span><span>Status</span>
+              </div>
               {dayRows.map(({ payment, paid }) => (
                 <article className={`checklist-row${paid ? ' checklist-row-paid' : ''}`} key={payment.paymentId}>
-                  <div className="checklist-payment-info"><span className={`checklist-status-icon${paid ? ' checklist-status-paid' : ''}`}>{paid ? <Check size={17} /> : <Circle size={17} />}</span><div><strong>{payment.description}</strong><small>{payment.category}</small></div></div>
-                  <div className="checklist-amount-edit">
-                    <strong className="checklist-amount">{formatZar(payment.expectedAmountCents)}</strong>
-                    <button type="button" className="checklist-edit-amount" aria-label={`Change amount for ${payment.description}`} disabled={demoMode} onClick={() => openPaymentAmount(payment)}><Pencil size={13} /></button>
+                  <div className="checklist-payment-info">
+                    <span className="checklist-expense-icon" title={payment.iconKey ? `Icon: ${payment.iconKey}` : 'Add an icon'}>{payment.iconKey?.trim() || payment.description.charAt(0).toUpperCase()}</span>
+                    <span className={`checklist-status-icon${paid ? ' checklist-status-paid' : ''}`}>{paid ? <Check size={17} /> : <Circle size={17} />}</span>
+                    <div><strong>{payment.description}</strong><small>{payment.category}</small></div>
                   </div>
+                  <strong className="checklist-history-amount">{formatPastAmount(expenses, payment, selectedMonth.getFullYear() - 2, selectedMonth)}</strong>
+                  <strong className="checklist-history-amount">{formatPastAmount(expenses, payment, selectedMonth.getFullYear() - 1, selectedMonth)}</strong>
+                  <div className="checklist-amount-edit"><strong className="checklist-amount">{formatZar(payment.expectedAmountCents)}</strong><button type="button" className="checklist-edit-amount" aria-label={`Change amount for ${payment.description}`} disabled={demoMode} onClick={() => openPaymentAmount(payment)}><Pencil size={13} /></button></div>
                   <div className="checklist-toggle" aria-label={`Payment status for ${payment.description}`}>
                     <button type="button" className={!paid ? 'checklist-choice-active checklist-choice-unpaid' : ''} disabled={demoMode || busyId === payment.paymentId} onClick={() => void updatePaid(payment, false)}>Unpaid</button>
                     <button type="button" className={paid ? 'checklist-choice-active checklist-choice-paid' : ''} disabled={demoMode || busyId === payment.paymentId} onClick={() => void updatePaid(payment, true)}>Paid</button>
@@ -207,6 +219,7 @@ export function MonthlyChecklist({
               <button className="dialog-close" type="button" aria-label="Close" onClick={() => setEditingPayment(null)}><X size={18} /></button>
             </div>
             <form className="management-form" onSubmit={savePaymentAmount}>
+              <label className="form-wide">Icon (optional; emoji or icon name)<input value={paymentIcon} onChange={(event) => setPaymentIcon(event.target.value)} placeholder="e.g. Apple Music or 🎵" maxLength={40} /></label>
               <label className="form-wide">Expected amount (ZAR)<input inputMode="decimal" value={paymentAmount} onChange={(event) => setPaymentAmount(event.target.value)} required /></label>
               {formError && <p className="form-error" role="alert">{formError}</p>}
               <div className="dialog-actions"><button className="management-secondary-button" type="button" onClick={() => setEditingPayment(null)}>Cancel</button><button className="management-primary-button" type="submit">Save amount</button></div>
@@ -243,6 +256,21 @@ function checklistDueDay(dueDay: number) {
 
 function checklistExpenseId(monthKey: string, paymentId: string, dueDay: number) {
   return `checklist-${monthKey}-${dueDay}-${paymentId}`
+}
+
+function formatPastAmount(expenses: ExpenseRecord[], payment: MonthlyPaymentRecord, year: number, selectedMonth: Date) {
+  const dueMonth = new Date(year, selectedMonth.getMonth(), 1)
+  const dueDate = payment.dueDay === 20
+    ? `${format(dueMonth, 'yyyy-MM')}-20`
+    : `${format(addMonths(dueMonth, 1), 'yyyy-MM')}-01`
+  const amountCents = expenses
+    .filter((expense) => expense.date === dueDate)
+    .filter((expense) => expense.paymentId
+      ? expense.paymentId === payment.paymentId
+      : expense.description.trim().toLowerCase() === payment.description.trim().toLowerCase()
+        && expense.category.trim().toLowerCase() === payment.category.trim().toLowerCase())
+    .reduce((total, expense) => total + expense.amountCents, 0)
+  return amountCents ? formatZar(amountCents) : '—'
 }
 
 function formatZar(amountCents: number) {
