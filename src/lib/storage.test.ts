@@ -58,7 +58,7 @@ describe('local CSV persistence', () => {
   })
 
   it('creates, updates, and deletes a recurring payment', async () => {
-    const payment = { paymentId: 'pay-1', description: 'Internet', category: 'Utilities', expectedAmountCents: 89900, dueDay: 15, status: 'Outstanding' as const, active: true, notes: '' }
+    const payment = { paymentId: 'pay-1', description: 'Internet', category: 'Utilities', expectedAmountCents: 89900, dueDay: 1, status: 'Outstanding' as const, active: true, notes: '' }
     await saveMonthlyPayment(payment, 'create')
     await saveMonthlyPayment({ ...payment, expectedAmountCents: 99900 }, 'update')
 

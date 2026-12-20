@@ -5,7 +5,7 @@ import type { ExpenseRecord, MonthlyPaymentRecord } from '../../domain/models'
 import { parseAmountCents } from '../../lib/csv'
 import { deleteMonthlyPayment, saveMonthlyPayment } from '../../lib/storage'
 
-type PaymentForm = Omit<MonthlyPaymentRecord, 'paymentId' | 'expectedAmountCents'> & { expectedAmount: string }
+type PaymentForm = Omit<MonthlyPaymentRecord, 'paymentId' | 'expectedAmountCents' | 'status' | 'active' | 'notes'> & { expectedAmount: string }
 type PaymentWithStatus = MonthlyPaymentRecord & { paidCents: number; outstandingCents: number; calculatedStatus: string }
 
 const blankForm = (category = ''): PaymentForm => ({
@@ -13,9 +13,6 @@ const blankForm = (category = ''): PaymentForm => ({
   category,
   expectedAmount: '',
   dueDay: 1,
-  status: 'Outstanding',
-  active: true,
-  notes: '',
 })
 
 export function PaymentManager({
@@ -102,9 +99,9 @@ export function PaymentManager({
         category: form.category.trim(),
         expectedAmountCents,
         dueDay: form.dueDay,
-        status: form.status,
-        active: form.active,
-        notes: form.notes.trim(),
+        status: 'Outstanding',
+        active: true,
+        notes: '',
       }
       await saveMonthlyPayment(record, editing ? 'update' : 'create')
       await onChanged()
@@ -190,9 +187,6 @@ function PaymentFormDialog({
       <label>Category<input list="payment-category-options" value={form.category} onChange={(event) => update('category', event.target.value)} maxLength={60} required /><datalist id="payment-category-options">{categories.map((category) => <option key={category} value={category} />)}</datalist></label>
       <label>Expected monthly amount<input inputMode="decimal" value={form.expectedAmount} onChange={(event) => update('expectedAmount', event.target.value)} placeholder="0.00" required /></label>
       <label>Due date<select value={form.dueDay} onChange={(event) => update('dueDay', Number(event.target.value))}><option value={1}>1st of the month</option><option value={20}>20th of the month</option></select></label>
-      <label>Status<select value={form.status} onChange={(event) => update('status', event.target.value as PaymentForm['status'])}><option>Outstanding</option><option>Partially paid</option><option>Paid</option></select></label>
-      <label className="payment-active-toggle"><input type="checkbox" checked={form.active} onChange={(event) => update('active', event.target.checked)} />Active payment</label>
-      <label className="form-wide">Notes<textarea value={form.notes} onChange={(event) => update('notes', event.target.value)} rows={3} maxLength={500} /></label>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="dialog-actions"><button className="management-secondary-button" type="button" onClick={onClose} disabled={busy}>Cancel</button><button className="management-primary-button" type="submit" disabled={busy}>{busy ? 'Saving…' : editing ? 'Save changes' : 'Add payment'}</button></div>
     </form>

@@ -328,8 +328,7 @@ function isMonthlyPaymentRecord(value: unknown): value is MonthlyPaymentRecord {
     && isPositiveCents(value.expectedAmountCents)
     && typeof value.dueDay === 'number'
     && Number.isInteger(value.dueDay)
-    && value.dueDay >= 1
-    && value.dueDay <= 31
+    && (value.dueDay === 1 || value.dueDay === 20)
     && (value.status === 'Paid' || value.status === 'Partially paid' || value.status === 'Outstanding')
     && typeof value.active === 'boolean'
     && typeof value.notes === 'string'

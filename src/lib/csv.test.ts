@@ -39,12 +39,27 @@ describe('CSV data validation', () => {
   it('rejects monthly payment due dates other than 1 or 20', () => {
     const csv = [
       CSV_HEADERS.monthlyPayments.join(','),
-      'pay-1,Rent,Housing,1000.00,15,Outstanding,true,',
+      '15,Rent,Housing,1000.00',
     ].join('\n')
     const result = parseCsvText(csv, 'monthly_payments.csv')
 
     expect(result.batch.monthlyPayments).toEqual([])
-    expect(result.issues.map((issue) => issue.message)).toContain('"due_day" must be 1 or 20.')
+    expect(result.issues.map((issue) => issue.message)).toContain('"date" must be 1 or 20.')
+  })
+
+  it('parses simplified monthly payments as unpaid by default', () => {
+    const csv = [
+      CSV_HEADERS.monthlyPayments.join(','),
+      '1,Bond,House,300.00',
+      '20,Electricity,Utilities,220.00',
+    ].join('\n')
+    const result = parseCsvText(csv, 'monthly_payments.csv')
+
+    expect(result.issues).toEqual([])
+    expect(result.batch.monthlyPayments).toEqual([
+      expect.objectContaining({ description: 'Bond', category: 'House', dueDay: 1, expectedAmountCents: 30000, status: 'Outstanding', active: true }),
+      expect.objectContaining({ description: 'Electricity', category: 'Utilities', dueDay: 20, expectedAmountCents: 22000, status: 'Outstanding', active: true }),
+    ])
   })
 
   it('detects existing IDs and duplicate transactions across expense files', () => {

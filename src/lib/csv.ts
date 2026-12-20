@@ -12,7 +12,7 @@ import { emptyImportBatch } from '../domain/models'
 
 export const CSV_HEADERS = {
   expenses: ['expense_id', 'date', 'description', 'category', 'amount', 'payment_method', 'notes', 'payment_id'],
-  monthlyPayments: ['payment_id', 'description', 'category', 'expected_amount', 'due_day', 'status', 'active', 'notes'],
+  monthlyPayments: ['date', 'description', 'category', 'amount'],
   categories: ['category_id', 'category_name', 'description', 'active'],
   historicalExpenses: ['record_id', 'date', 'description', 'category', 'amount', 'payment_method', 'payment_id', 'notes'],
 } as const
@@ -157,20 +157,18 @@ function parseRow(kind: CsvKind, row: CsvRow, fileName: string, rowNumber: numbe
       record = { expenseId, date: expenseDate, description, category, amountCents, paymentMethod, notes: optional('notes'), paymentId: optional('payment_id') || null }
     }
   } else if (kind === 'monthlyPayments') {
-    const paymentId = required('payment_id')
+    const dateValue = required('date')
+    const dateNumber = Number(dateValue)
+    if (dateValue && (!/^\d{1,2}$/.test(dateValue) || (dateNumber !== 1 && dateNumber !== 20))) {
+      issues.push({ fileName, row: rowNumber, message: '"date" must be 1 or 20.' })
+    }
     const description = required('description')
     const category = required('category')
-    const expectedAmountCents = amount('expected_amount')
-    const dueDayValue = required('due_day')
-    const dueDay = Number(dueDayValue)
-    if (dueDayValue && (!/^\d{1,2}$/.test(dueDayValue) || (dueDay !== 1 && dueDay !== 20))) issues.push({ fileName, row: rowNumber, message: '"due_day" must be 1 or 20.' })
-    const statusValue = required('status').toLowerCase()
-    const statuses = { paid: 'Paid', 'partially paid': 'Partially paid', outstanding: 'Outstanding' } as const
-    if (statusValue && !(statusValue in statuses)) issues.push({ fileName, row: rowNumber, message: '"status" must be Paid, Partially paid, or Outstanding.' })
-    const activeValue = required('active').toLowerCase()
-    if (activeValue && activeValue !== 'true' && activeValue !== 'false') issues.push({ fileName, row: rowNumber, message: '"active" must be true or false.' })
+    const expectedAmountCents = amount('amount')
     if (issues.length === before && expectedAmountCents !== null) {
-      record = { paymentId, description, category, expectedAmountCents, dueDay, status: statuses[statusValue as keyof typeof statuses], active: activeValue === 'true', notes: optional('notes') }
+      const slug = `${description}-${category}`.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'payment'
+      const paymentId = `payment-${dateNumber}-${slug}-${expectedAmountCents}`
+      record = { paymentId, description, category, expectedAmountCents, dueDay: dateNumber, status: 'Outstanding', active: true, notes: '' }
     }
   } else if (kind === 'categories') {
     const categoryId = required('category_id')
@@ -214,7 +212,7 @@ function transactionKey(record: Pick<ExpenseRecord, 'date' | 'description' | 'ca
 
 function rowsForKind(kind: CsvKind, data: BudgetData): string[][] {
   if (kind === 'expenses') return data.expenses.map((item) => [item.expenseId, item.date, item.description, item.category, amountToCsv(item.amountCents), item.paymentMethod, item.notes, item.paymentId ?? ''])
-  if (kind === 'monthlyPayments') return data.monthlyPayments.map((item) => [item.paymentId, item.description, item.category, amountToCsv(item.expectedAmountCents), String(item.dueDay), item.status, String(item.active), item.notes])
+  if (kind === 'monthlyPayments') return data.monthlyPayments.map((item) => [String(item.dueDay), item.description, item.category, amountToCsv(item.expectedAmountCents)])
   if (kind === 'categories') return data.categories.map((item) => [item.categoryId, item.categoryName, item.description, String(item.active)])
   return data.historicalExpenses.map((item) => [item.recordId, item.date, item.description, item.category, amountToCsv(item.amountCents), item.paymentMethod, item.paymentId ?? '', item.notes])
 }
