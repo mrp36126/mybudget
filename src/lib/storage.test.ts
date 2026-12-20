@@ -15,35 +15,35 @@ describe('local CSV persistence', () => {
     await deleteDB(databaseName)
   })
 
-  it('stores a valid expense in IndexedDB without changing its amount', async () => {
-    const file = csvFile(CSV_HEADERS.expenses, 'exp-1,2026-12-17,Market,Groceries,45.90,Card,,', 'expenses.csv')
+  it('stores a simplified historical expense in IndexedDB without changing its amount', async () => {
+    const file = csvFile(CSV_HEADERS.historicalExpenses, '2026-12-17,Market,Groceries,45.90', 'historical_expenses.csv')
 
     await importCsvFiles([file])
     const data = await loadBudgetData()
 
     expect(data.initialized).toBe(true)
-    expect(data.expenses).toHaveLength(1)
-    expect(data.expenses[0].amountCents).toBe(4590)
+    expect(data.historicalExpenses).toHaveLength(1)
+    expect(data.historicalExpenses[0].amountCents).toBe(4590)
   })
 
   it('preserves existing records when an imported ID is duplicated', async () => {
-    const first = csvFile(CSV_HEADERS.expenses, 'exp-1,2026-12-17,Market,Groceries,45.90,Card,,', 'first.csv')
+    const first = csvFile(CSV_HEADERS.historicalExpenses, '2026-12-17,Market,Groceries,45.90', 'first_historical_expenses.csv')
     await importCsvFiles([first])
-    const duplicate = csvFile(CSV_HEADERS.expenses, 'exp-1,2026-12-18,Pharmacy,Health,20.00,Card,,', 'duplicate.csv')
+    const duplicate = csvFile(CSV_HEADERS.historicalExpenses, '2026-12-17,Market,Groceries,45.90', 'duplicate_historical_expenses.csv')
 
     await expect(importCsvFiles([duplicate])).rejects.toBeInstanceOf(ImportValidationError)
     const data = await loadBudgetData()
-    expect(data.expenses).toHaveLength(1)
-    expect(data.expenses[0].description).toBe('Market')
+    expect(data.historicalExpenses).toHaveLength(1)
+    expect(data.historicalExpenses[0].description).toBe('Market')
   })
 
   it('rejects a multi-file batch before writing any valid file when one file is invalid', async () => {
-    const expense = csvFile(CSV_HEADERS.expenses, 'exp-1,2026-12-17,Market,Groceries,45.90,Card,,', 'expenses.csv')
-    const invalidCategories = new File(['category,active\nFood,true'], 'categories.csv', { type: 'text/csv' })
+    const historical = csvFile(CSV_HEADERS.historicalExpenses, '2026-12-17,Market,Groceries,45.90', 'historical_expenses.csv')
+    const invalid = new File(['category,active\nFood,true'], 'unsupported.csv', { type: 'text/csv' })
 
-    await expect(importCsvFiles([expense, invalidCategories])).rejects.toBeInstanceOf(ImportValidationError)
+    await expect(importCsvFiles([historical, invalid])).rejects.toBeInstanceOf(ImportValidationError)
     const data = await loadBudgetData()
-    expect(data.expenses).toHaveLength(0)
+    expect(data.historicalExpenses).toHaveLength(0)
     expect(data.initialized).toBe(false)
   })
 

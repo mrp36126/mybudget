@@ -8,9 +8,7 @@ import './CsvWorkspace.css'
 type ExportKind = CsvKind | 'backup'
 
 const exportOptions: Array<{ value: ExportKind; label: string }> = [
-  { value: 'expenses', label: 'Expenses' },
   { value: 'monthlyPayments', label: 'Monthly payments' },
-  { value: 'categories', label: 'Categories' },
   { value: 'historicalExpenses', label: 'Historical expenses' },
   { value: 'backup', label: 'Full backup (JSON)' },
 ]
@@ -18,7 +16,7 @@ const exportOptions: Array<{ value: ExportKind; label: string }> = [
 export function CsvWorkspace({ onImported }: { onImported: () => Promise<void> }) {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [files, setFiles] = useState<File[]>([])
-  const [exportKind, setExportKind] = useState<ExportKind>('expenses')
+  const [exportKind, setExportKind] = useState<ExportKind>('monthlyPayments')
   const [issues, setIssues] = useState<CsvIssue[]>([])
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -125,7 +123,7 @@ export function CsvWorkspace({ onImported }: { onImported: () => Promise<void> }
             <label className="csv-file-drop">
               <FileUp size={22} />
               <strong>Select CSV files</strong>
-              <span>{files.length ? files.map((file) => file.name).join(', ') : 'Expenses, payments, categories, or historical expenses'}</span>
+              <span>{files.length ? files.map((file) => file.name).join(', ') : 'Monthly payments or historical expenses'}</span>
               <input type="file" accept=".csv,text/csv" multiple onChange={(event) => { setFiles(Array.from(event.target.files ?? [])); setIssues([]); setMessage('') }} />
             </label>
             <p className="csv-safety-note">Imports with missing columns, invalid values, or duplicate records are rejected as a whole. Nothing is silently overwritten.</p>

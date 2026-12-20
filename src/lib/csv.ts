@@ -11,10 +11,8 @@ import type {
 import { emptyImportBatch } from '../domain/models'
 
 export const CSV_HEADERS = {
-  expenses: ['expense_id', 'date', 'description', 'category', 'amount', 'payment_method', 'notes', 'payment_id'],
   monthlyPayments: ['date', 'description', 'category', 'amount'],
-  categories: ['category_id', 'category_name', 'description', 'active'],
-  historicalExpenses: ['record_id', 'date', 'description', 'category', 'amount', 'payment_method', 'payment_id', 'notes'],
+  historicalExpenses: ['date', 'description', 'category', 'amount'],
 } as const
 
 export type CsvKind = keyof typeof CSV_HEADERS
@@ -54,7 +52,7 @@ export function parseCsvText(text: string, fileName: string): ParsedCsvFile {
     issues.push({ fileName, row: error.row === undefined ? undefined : error.row + 2, message: error.message })
   }
 
-  const kind = detectKind(result.meta.fields ?? [])
+  const kind = detectKind(result.meta.fields ?? [], fileName)
   if (!kind) {
     issues.push({ fileName, message: `CSV columns do not match a supported template. Expected: ${Object.values(CSV_HEADERS).map((headers) => headers.join(', ')).join(' OR ')}.` })
     return { fileName, batch, issues }
@@ -62,11 +60,9 @@ export function parseCsvText(text: string, fileName: string): ParsedCsvFile {
 
   const seenIds = new Set<string>()
   const idField = {
-    expenses: 'expense_id',
     monthlyPayments: 'payment_id',
-    categories: 'category_id',
     historicalExpenses: 'record_id',
-  }[kind]
+  }[kind as 'monthlyPayments' | 'historicalExpenses']
   result.data.forEach((row, index) => {
     const rowNumber = index + 2
     const id = row[idField]?.trim() ?? ''
@@ -110,8 +106,16 @@ export function serializeCsv(kind: CsvKind, data: BudgetData): string {
   return Papa.unparse({ fields: [...CSV_HEADERS[kind]], data: rows })
 }
 
-function detectKind(fields: string[]): CsvKind | undefined {
+function detectKind(fields: string[], fileName: string): CsvKind | undefined {
   const sortedFields = [...fields].sort()
+  const sharedHeaders = ['date', 'description', 'category', 'amount'].every((field) => sortedFields.includes(field))
+    && sortedFields.length === 4
+  if (sharedHeaders) {
+    const name = fileName.toLowerCase()
+    if (name.includes('historical')) return 'historicalExpenses'
+    if (name.includes('monthly') || name.includes('payment')) return 'monthlyPayments'
+    return undefined
+  }
   return (Object.keys(CSV_HEADERS) as CsvKind[]).find((kind) => {
     const expected = [...CSV_HEADERS[kind]].sort()
     return expected.length === sortedFields.length && expected.every((field, index) => field === sortedFields[index])
@@ -143,20 +147,9 @@ function parseRow(kind: CsvKind, row: CsvRow, fileName: string, rowNumber: numbe
     if (value && cents === null) issues.push({ fileName, row: rowNumber, message: `"${field}" must be a positive amount with no more than two decimal places.` })
     return cents
   }
-  const optional = (field: string) => row[field]?.trim() ?? ''
   let record: ExpenseRecord | MonthlyPaymentRecord | CategoryRecord | HistoricalExpenseRecord | null = null
 
-  if (kind === 'expenses') {
-    const expenseId = required('expense_id')
-    const expenseDate = date()
-    const description = required('description')
-    const category = required('category')
-    const amountCents = amount('amount')
-    const paymentMethod = required('payment_method')
-    if (issues.length === before && amountCents !== null) {
-      record = { expenseId, date: expenseDate, description, category, amountCents, paymentMethod, notes: optional('notes'), paymentId: optional('payment_id') || null }
-    }
-  } else if (kind === 'monthlyPayments') {
+  if (kind === 'monthlyPayments') {
     const dateValue = required('date')
     const dateNumber = Number(dateValue)
     if (dateValue && (!/^\d{1,2}$/.test(dateValue) || (dateNumber !== 1 && dateNumber !== 20))) {
@@ -170,30 +163,22 @@ function parseRow(kind: CsvKind, row: CsvRow, fileName: string, rowNumber: numbe
       const paymentId = `payment-${dateNumber}-${slug}-${expectedAmountCents}`
       record = { paymentId, description, category, expectedAmountCents, dueDay: dateNumber, status: 'Outstanding', active: true, notes: '' }
     }
-  } else if (kind === 'categories') {
-    const categoryId = required('category_id')
-    const categoryName = required('category_name')
-    const activeValue = required('active').toLowerCase()
-    if (activeValue && activeValue !== 'true' && activeValue !== 'false') issues.push({ fileName, row: rowNumber, message: '"active" must be true or false.' })
-    if (issues.length === before) record = { categoryId, categoryName, description: optional('description'), active: activeValue === 'true' }
   } else {
-    const recordId = required('record_id')
     const recordDate = date()
     const description = required('description')
     const category = required('category')
     const amountCents = amount('amount')
-    const paymentMethod = required('payment_method')
     if (issues.length === before && amountCents !== null) {
-      record = { recordId, date: recordDate, description, category, amountCents, paymentMethod, paymentId: optional('payment_id') || null, notes: optional('notes') }
+      const slug = `${description}-${category}`.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'expense'
+      const recordId = `historical-${recordDate}-${slug}-${amountCents}`
+      record = { recordId, date: recordDate, description, category, amountCents, paymentMethod: 'Other', paymentId: null, notes: '' }
     }
   }
   return record
 }
 
 function appendRecord(batch: ImportBatch, kind: CsvKind, record: ExpenseRecord | MonthlyPaymentRecord | CategoryRecord | HistoricalExpenseRecord) {
-  if (kind === 'expenses') batch.expenses.push(record as ExpenseRecord)
-  else if (kind === 'monthlyPayments') batch.monthlyPayments.push(record as MonthlyPaymentRecord)
-  else if (kind === 'categories') batch.categories.push(record as CategoryRecord)
+  if (kind === 'monthlyPayments') batch.monthlyPayments.push(record as MonthlyPaymentRecord)
   else batch.historicalExpenses.push(record as HistoricalExpenseRecord)
 }
 
@@ -211,8 +196,6 @@ function transactionKey(record: Pick<ExpenseRecord, 'date' | 'description' | 'ca
 }
 
 function rowsForKind(kind: CsvKind, data: BudgetData): string[][] {
-  if (kind === 'expenses') return data.expenses.map((item) => [item.expenseId, item.date, item.description, item.category, amountToCsv(item.amountCents), item.paymentMethod, item.notes, item.paymentId ?? ''])
   if (kind === 'monthlyPayments') return data.monthlyPayments.map((item) => [String(item.dueDay), item.description, item.category, amountToCsv(item.expectedAmountCents)])
-  if (kind === 'categories') return data.categories.map((item) => [item.categoryId, item.categoryName, item.description, String(item.active)])
-  return data.historicalExpenses.map((item) => [item.recordId, item.date, item.description, item.category, amountToCsv(item.amountCents), item.paymentMethod, item.paymentId ?? '', item.notes])
+  return data.historicalExpenses.map((item) => [item.date, item.description, item.category, amountToCsv(item.amountCents)])
 }

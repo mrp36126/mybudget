@@ -260,7 +260,7 @@ export async function downloadCsv(kind: CsvKind) {
   const data = await loadBudgetData()
   const content = serializeCsv(kind, data)
   const blob = new Blob([content], { type: 'text/csv;charset=utf-8' })
-  triggerDownload(blob, `${kind === 'monthlyPayments' ? 'monthly_payments' : kind === 'historicalExpenses' ? 'historical_expenses' : kind}.csv`)
+  triggerDownload(blob, `${kind === 'monthlyPayments' ? 'monthly_payments' : 'historical_expenses'}.csv`)
 }
 
 export function emptyDataForUi(): BudgetData {

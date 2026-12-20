@@ -10,26 +10,6 @@ describe('CSV data validation', () => {
     expect(parseAmountCents('4.256')).toBeNull()
   })
 
-  it('parses a valid expense using the expected headers', () => {
-    const csv = [CSV_HEADERS.expenses.join(','), 'exp-1,2026-12-17,Market,Groceries,45.90,Card,,'].join('\n')
-    const result = parseCsvText(csv, 'expenses.csv')
-
-    expect(result.issues).toEqual([])
-    expect(result.batch.expenses[0]).toMatchObject({ expenseId: 'exp-1', amountCents: 4590, date: '2026-12-17' })
-  })
-
-  it('rejects invalid dates, negative amounts, and repeated IDs', () => {
-    const header = CSV_HEADERS.expenses.join(',')
-    const csv = [header, 'exp-1,2026-02-30,Market,Groceries,-12,Card,,', 'exp-1,2026-12-17,Market,Groceries,12,Card,,'].join('\n')
-    const result = parseCsvText(csv, 'expenses.csv')
-
-    expect(result.issues.map((issue) => issue.message)).toEqual(expect.arrayContaining([
-      '"2026-02-30" is not a valid calendar date.',
-      '"amount" must be a positive amount with no more than two decimal places.',
-      'Duplicate ID "exp-1" within this file.',
-    ]))
-  })
-
   it('rejects unsupported column structures', () => {
     const result = parseCsvText('id,amount\n1,100', 'wrong.csv')
     expect(result.kind).toBeUndefined()
@@ -72,12 +52,21 @@ describe('CSV data validation', () => {
     expect(findDuplicateIssues(incoming, existing)[0].message).toContain('same date, description')
   })
 
-  it('exports stored records using the documented columns and exact decimal amounts', () => {
-    const data = emptyBudgetData()
-    data.expenses.push({ expenseId: 'exp-1', date: '2026-12-17', description: 'Market', category: 'Groceries', amountCents: 4590, paymentMethod: 'Card', notes: '', paymentId: null })
-    const [header, row] = serializeCsv('expenses', data).split(/\r?\n/)
+  it('parses and exports historical expenses using the simplified four-column format', () => {
+    const incoming = [
+      CSV_HEADERS.historicalExpenses.join(','),
+      '2026-12-17,Market,Groceries,45.90',
+    ].join('\n')
+    const parsed = parseCsvText(incoming, 'historical_expenses.csv')
 
-    expect(header).toBe(CSV_HEADERS.expenses.join(','))
-    expect(row).toBe('exp-1,2026-12-17,Market,Groceries,45.90,Card,,')
+    expect(parsed.issues).toEqual([])
+    expect(parsed.batch.historicalExpenses[0]).toMatchObject({ date: '2026-12-17', description: 'Market', category: 'Groceries', amountCents: 4590 })
+
+    const data = emptyBudgetData()
+    data.historicalExpenses.push({ recordId: 'hist-1', date: '2026-12-17', description: 'Market', category: 'Groceries', amountCents: 4590, paymentMethod: 'Other', paymentId: null, notes: '' })
+    const [header, row] = serializeCsv('historicalExpenses', data).split(/\r?\n/)
+
+    expect(header).toBe(CSV_HEADERS.historicalExpenses.join(','))
+    expect(row).toBe('2026-12-17,Market,Groceries,45.90')
   })
 })
