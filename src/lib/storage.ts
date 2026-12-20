@@ -353,6 +353,8 @@ function isMonthlyPaymentRecord(value: unknown): value is MonthlyPaymentRecord {
     && (value.status === 'Paid' || value.status === 'Partially paid' || value.status === 'Outstanding')
     && typeof value.active === 'boolean'
     && typeof value.notes === 'string'
+    && (value.iconKey === undefined || typeof value.iconKey === 'string')
+    && (value.iconDataUrl === undefined || (typeof value.iconDataUrl === 'string' && value.iconDataUrl.startsWith('data:image/')))
 }
 
 function isCategoryRecord(value: unknown): value is CategoryRecord {

@@ -17,6 +17,10 @@
 .checklist-column-headings span:not(:first-child) { text-align: right; }
 .checklist-column-headings span:last-child { text-align: right; }
 .checklist-expense-icon { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; overflow: hidden; color: #fff; background: #718c87; border-radius: 7px; font-size: 10px; font-weight: 800; }
+.checklist-expense-icon img { width: 100%; height: 100%; object-fit: cover; }
+.checklist-icon-preview { display: flex; align-items: center; gap: 10px; }
+.checklist-icon-preview img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }
+.checklist-icon-preview button { min-height: 32px; padding: 0 10px; color: #9a6847; background: #fff5ee; border: 1px solid #ecd9cc; border-radius: 5px; cursor: pointer; }
 .checklist-history-amount { color: #6b7d80; font-size: 11px; font-variant-numeric: tabular-nums; text-align: right; }
 .checklist-row:last-child { border-bottom: 0; }
 .checklist-row-paid { background: #fbfdfc; }

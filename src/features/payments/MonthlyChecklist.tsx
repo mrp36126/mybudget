@@ -27,6 +27,7 @@ export function MonthlyChecklist({
   const [editingPayment, setEditingPayment] = useState<MonthlyPaymentRecord | null>(null)
   const [paymentAmount, setPaymentAmount] = useState('')
   const [paymentIcon, setPaymentIcon] = useState('')
+  const [paymentIconDataUrl, setPaymentIconDataUrl] = useState('')
   const [expenseOpen, setExpenseOpen] = useState(false)
   const [expenseDescription, setExpenseDescription] = useState('')
   const [expenseCategory, setExpenseCategory] = useState('')
@@ -104,7 +105,26 @@ export function MonthlyChecklist({
     setEditingPayment(payment)
     setPaymentAmount((payment.expectedAmountCents / 100).toFixed(2))
     setPaymentIcon(payment.iconKey ?? '')
+    setPaymentIconDataUrl(payment.iconDataUrl ?? '')
     setFormError('')
+  }
+
+  async function uploadPaymentIcon(file: File) {
+    if (!file.type.startsWith('image/')) {
+      setFormError('Choose a valid image file.')
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setFormError('Choose an image smaller than 5 MB.')
+      return
+    }
+    try {
+      const dataUrl = await resizePaymentIcon(file)
+      setPaymentIconDataUrl(dataUrl)
+      setFormError('')
+    } catch {
+      setFormError('The image could not be uploaded.')
+    }
   }
 
   async function savePaymentAmount(event: FormEvent<HTMLFormElement>) {
@@ -120,6 +140,7 @@ export function MonthlyChecklist({
         ...editingPayment,
         expectedAmountCents: amountCents,
         iconKey: paymentIcon.trim(),
+        iconDataUrl: paymentIconDataUrl,
       }, 'update')
       setEditingPayment(null)
       await onChanged()
@@ -193,7 +214,7 @@ export function MonthlyChecklist({
               {dayRows.map(({ payment, paid }) => (
                 <article className={`checklist-row${paid ? ' checklist-row-paid' : ''}`} key={payment.paymentId}>
                   <div className="checklist-payment-info">
-                    <span className="checklist-expense-icon" title={payment.iconKey ? `Icon: ${payment.iconKey}` : 'Add an icon'}>{payment.iconKey?.trim() || payment.description.charAt(0).toUpperCase()}</span>
+                    <span className="checklist-expense-icon" title={payment.iconKey ? `Icon: ${payment.iconKey}` : 'Upload an icon'}>{payment.iconDataUrl ? <img src={payment.iconDataUrl} alt="" /> : payment.iconKey?.trim() || payment.description.charAt(0).toUpperCase()}</span>
                     <span className={`checklist-status-icon${paid ? ' checklist-status-paid' : ''}`}>{paid ? <Check size={17} /> : <Circle size={17} />}</span>
                     <div><strong>{payment.description}</strong><small>{payment.category}</small></div>
                   </div>
@@ -219,7 +240,12 @@ export function MonthlyChecklist({
               <button className="dialog-close" type="button" aria-label="Close" onClick={() => setEditingPayment(null)}><X size={18} /></button>
             </div>
             <form className="management-form" onSubmit={savePaymentAmount}>
-              <label className="form-wide">Icon (optional; emoji or icon name)<input value={paymentIcon} onChange={(event) => setPaymentIcon(event.target.value)} placeholder="e.g. Apple Music or 🎵" maxLength={40} /></label>
+              <label className="form-wide">Icon image<input type="file" accept="image/*" onChange={(event) => {
+                const file = event.target.files?.[0]
+                if (file) void uploadPaymentIcon(file)
+              }} /></label>
+              {paymentIconDataUrl && <div className="checklist-icon-preview"><img src={paymentIconDataUrl} alt="Payment icon preview" /><button type="button" onClick={() => setPaymentIconDataUrl('')}>Remove image</button></div>}
+              <label className="form-wide">Icon label (optional fallback)<input value={paymentIcon} onChange={(event) => setPaymentIcon(event.target.value)} placeholder="e.g. Apple Music or 🎵" maxLength={40} /></label>
               <label className="form-wide">Expected amount (ZAR)<input inputMode="decimal" value={paymentAmount} onChange={(event) => setPaymentAmount(event.target.value)} required /></label>
               {formError && <p className="form-error" role="alert">{formError}</p>}
               <div className="dialog-actions"><button className="management-secondary-button" type="button" onClick={() => setEditingPayment(null)}>Cancel</button><button className="management-primary-button" type="submit">Save amount</button></div>
@@ -275,4 +301,31 @@ function formatPastAmount(expenses: ExpenseRecord[], payment: MonthlyPaymentReco
 
 function formatZar(amountCents: number) {
   return `R ${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amountCents / 100)}`
+}
+
+async function resizePaymentIcon(file: File): Promise<string> {
+  const source = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(new Error('Could not read image'))
+    reader.readAsDataURL(file)
+  })
+  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const element = new Image()
+    element.onload = () => resolve(element)
+    element.onerror = () => reject(new Error('Could not load image'))
+    element.src = source
+  })
+  const size = 128
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('Could not prepare image')
+  const scale = Math.min(size / image.width, size / image.height)
+  const width = image.width * scale
+  const height = image.height * scale
+  context.clearRect(0, 0, size, size)
+  context.drawImage(image, (size - width) / 2, (size - height) / 2, width, height)
+  return canvas.toDataURL('image/png')
 }
