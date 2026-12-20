@@ -1,3 +1,30 @@
 date,description,category,amount
-2024-12-20,Bond,House,100.00
-2025-12-20,Bond,House,200.00
+date,description,category,amount
+2025-12-20,House,Bond,6242.67
+2026-01-01,Master Math,Education,1940.00
+2026-01-01,School Fees,Education,3060.00
+2026-01-01,Gym,Health,467.20
+2026-01-01,Bak Insurance,Insurance,339.85
+2026-01-01,House Content Insurance,Insurance,824.54
+2026-01-01,Ren Insurance,Insurance,1152.78
+2026-01-01,Toy Insurance,Insurance,782.51
+2026-01-01,Fibre,Internet,1217.00
+2026-01-01,Holiday G,Savings,800.00
+2026-01-01,Holiday P,Savings,1000.00
+2026-01-01,Alarm,Security,380.00
+2026-01-01,Garden Services,Services,810.00
+2026-01-01,Afri,Subscription,100.00
+2026-01-01,Cell,Subscription,236.90
+2026-01-01,Microsoft,Subscription,29.00
+2026-01-01,Prime,Subscription,40.00
+2026-01-01,Vox,Subscription,65.72
+2026-01-01,Rates and Water,Utilities,2500.00
+2025-12-20,Medical Aid,Health,12738.00
+2025-12-20,Vitality,Health,599.00
+2025-12-20,Boedel,Insurance,285.60
+2025-12-20,Apple Music,Subscription,109.00
+2025-12-20,DSTV,Subscription,300.00
+2025-12-20,Netflix,Subscription,229.00
+2025-12-20,Sasbo,Subscription,174.00
+2025-12-20,Renault,Vehicle,6132.60
+2025-12-20,Toyota,Vehicle,3481.76
