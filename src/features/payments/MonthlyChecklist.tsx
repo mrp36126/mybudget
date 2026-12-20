@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { format } from 'date-fns'
-import { Check, Circle } from 'lucide-react'
+import { Check, Circle, Pencil, Plus, X } from 'lucide-react'
 import type { ExpenseRecord, MonthlyPaymentRecord } from '../../domain/models'
-import { deleteExpense, loadMonthlyPaymentChecks, saveExpense, setMonthlyPaymentCheck } from '../../lib/storage'
+import { parseAmountCents } from '../../lib/csv'
+import { deleteExpense, loadMonthlyPaymentChecks, saveExpense, saveMonthlyPayment, setMonthlyPaymentCheck } from '../../lib/storage'
 import { getPaymentCycleExpenseDate, getPaymentCycleMonthKeys, isExpenseInPaymentCycle } from '../../lib/paymentCycle'
 import './PaymentManager.css'
 
@@ -23,6 +24,14 @@ export function MonthlyChecklist({
   const cycleDates = getPaymentCycleMonthKeys(selectedMonth)
   const [checks, setChecks] = useState<Record<string, boolean>>({})
   const [busyId, setBusyId] = useState('')
+  const [editingPayment, setEditingPayment] = useState<MonthlyPaymentRecord | null>(null)
+  const [paymentAmount, setPaymentAmount] = useState('')
+  const [expenseOpen, setExpenseOpen] = useState(false)
+  const [expenseDescription, setExpenseDescription] = useState('')
+  const [expenseCategory, setExpenseCategory] = useState('')
+  const [expenseAmount, setExpenseAmount] = useState('')
+  const [expenseDate, setExpenseDate] = useState(format(selectedMonth, 'yyyy-MM-20'))
+  const [formError, setFormError] = useState('')
 
   useEffect(() => {
     if (demoMode) {
@@ -79,6 +88,7 @@ export function MonthlyChecklist({
             paymentId: payment.paymentId,
           }, 'create')
         }
+
       } else {
         await deleteExpense(checklistExpenseId(monthKey, payment.paymentId, payment.dueDay))
       }
@@ -89,9 +99,74 @@ export function MonthlyChecklist({
     }
   }
 
+  function openPaymentAmount(payment: MonthlyPaymentRecord) {
+    setEditingPayment(payment)
+    setPaymentAmount((payment.expectedAmountCents / 100).toFixed(2))
+    setFormError('')
+  }
+
+  async function savePaymentAmount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!editingPayment) return
+    const amountCents = parseAmountCents(paymentAmount)
+    if (amountCents === null) {
+      setFormError('Enter an amount greater than zero with no more than two decimal places.')
+      return
+    }
+    try {
+      await saveMonthlyPayment({ ...editingPayment, expectedAmountCents: amountCents }, 'update')
+      setEditingPayment(null)
+      await onChanged()
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'The payment amount could not be changed.')
+    }
+  }
+
+  function openExpenseForm() {
+    setExpenseOpen(true)
+    setExpenseDescription('')
+    setExpenseCategory('')
+    setExpenseAmount('')
+    setExpenseDate(format(selectedMonth, 'yyyy-MM-20'))
+    setFormError('')
+  }
+
+  async function saveUnplannedExpense(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const amountCents = parseAmountCents(expenseAmount)
+    if (!expenseDescription.trim() || !expenseCategory.trim()) {
+      setFormError('Description and category are required.')
+      return
+    }
+    if (amountCents === null) {
+      setFormError('Enter an amount greater than zero with no more than two decimal places.')
+      return
+    }
+    try {
+      await saveExpense({
+        expenseId: crypto.randomUUID(),
+        date: expenseDate,
+        description: expenseDescription.trim(),
+        category: expenseCategory.trim(),
+        amountCents,
+        paymentMethod: 'Other',
+        notes: 'Unplanned expense',
+        paymentId: null,
+      }, 'create')
+      setExpenseOpen(false)
+      await onChanged()
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'The expense could not be saved.')
+    }
+  }
+
   return (
     <section className="management-page checklist-page" aria-labelledby="checklist-heading">
       <h2 id="checklist-heading" className="sr-only">Monthly payment checklist</h2>
+      <div className="management-heading checklist-actions-heading">
+        <div></div>
+        <button className="management-primary-button" type="button" onClick={openExpenseForm} disabled={demoMode}><Plus size={16} />Add expense</button>
+      </div>
       <div className="checklist-summary" aria-label="Monthly payment checklist summary">
         <div><span>To pay</span><strong>{formatZar(outstandingAmount)}</strong><small>{outstandingCount} payment{outstandingCount === 1 ? '' : 's'} remaining</small></div>
         <div><span>Paid</span><strong>{formatZar(paidAmount)}</strong><small>{paidCount} of {rows.length} complete</small></div>
@@ -109,7 +184,10 @@ export function MonthlyChecklist({
               {dayRows.map(({ payment, paid }) => (
                 <article className={`checklist-row${paid ? ' checklist-row-paid' : ''}`} key={payment.paymentId}>
                   <div className="checklist-payment-info"><span className={`checklist-status-icon${paid ? ' checklist-status-paid' : ''}`}>{paid ? <Check size={17} /> : <Circle size={17} />}</span><div><strong>{payment.description}</strong><small>{payment.category}</small></div></div>
-                  <strong className="checklist-amount">{formatZar(payment.expectedAmountCents)}</strong>
+                  <div className="checklist-amount-edit">
+                    <strong className="checklist-amount">{formatZar(payment.expectedAmountCents)}</strong>
+                    <button type="button" className="checklist-edit-amount" aria-label={`Change amount for ${payment.description}`} disabled={demoMode} onClick={() => openPaymentAmount(payment)}><Pencil size={13} /></button>
+                  </div>
                   <div className="checklist-toggle" aria-label={`Payment status for ${payment.description}`}>
                     <button type="button" className={!paid ? 'checklist-choice-active checklist-choice-unpaid' : ''} disabled={demoMode || busyId === payment.paymentId} onClick={() => void updatePaid(payment, false)}>Unpaid</button>
                     <button type="button" className={paid ? 'checklist-choice-active checklist-choice-paid' : ''} disabled={demoMode || busyId === payment.paymentId} onClick={() => void updatePaid(payment, true)}>Paid</button>
@@ -120,6 +198,41 @@ export function MonthlyChecklist({
           </section>
         ) : null
       }) : <div className="checklist-empty">No active fixed expenses have been set up.</div>}
+
+      {editingPayment && (
+        <div className="management-modal-backdrop">
+          <section className="management-dialog" role="dialog" aria-modal="true" aria-labelledby="payment-amount-title">
+            <div className="dialog-heading">
+              <div><p className="dialog-eyebrow">CHANGE PAYMENT AMOUNT</p><h2 id="payment-amount-title">{editingPayment.description}</h2></div>
+              <button className="dialog-close" type="button" aria-label="Close" onClick={() => setEditingPayment(null)}><X size={18} /></button>
+            </div>
+            <form className="management-form" onSubmit={savePaymentAmount}>
+              <label className="form-wide">Expected amount (ZAR)<input inputMode="decimal" value={paymentAmount} onChange={(event) => setPaymentAmount(event.target.value)} required /></label>
+              {formError && <p className="form-error" role="alert">{formError}</p>}
+              <div className="dialog-actions"><button className="management-secondary-button" type="button" onClick={() => setEditingPayment(null)}>Cancel</button><button className="management-primary-button" type="submit">Save amount</button></div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {expenseOpen && (
+        <div className="management-modal-backdrop">
+          <section className="management-dialog" role="dialog" aria-modal="true" aria-labelledby="unplanned-expense-title">
+            <div className="dialog-heading">
+              <div><p className="dialog-eyebrow">UNPLANNED EXPENSE</p><h2 id="unplanned-expense-title">Add expense</h2></div>
+              <button className="dialog-close" type="button" aria-label="Close" onClick={() => setExpenseOpen(false)}><X size={18} /></button>
+            </div>
+            <form className="management-form" onSubmit={saveUnplannedExpense}>
+              <label>Date<input type="date" value={expenseDate} onChange={(event) => setExpenseDate(event.target.value)} required /></label>
+              <label>Description<input value={expenseDescription} onChange={(event) => setExpenseDescription(event.target.value)} maxLength={120} required /></label>
+              <label>Category<input value={expenseCategory} onChange={(event) => setExpenseCategory(event.target.value)} maxLength={60} required /></label>
+              <label>Amount (ZAR)<input inputMode="decimal" value={expenseAmount} onChange={(event) => setExpenseAmount(event.target.value)} required /></label>
+              {formError && <p className="form-error" role="alert">{formError}</p>}
+              <div className="dialog-actions"><button className="management-secondary-button" type="button" onClick={() => setExpenseOpen(false)}>Cancel</button><button className="management-primary-button" type="submit">Add expense</button></div>
+            </form>
+          </section>
+        </div>
+      )}
     </section>
   )
 }

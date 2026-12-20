@@ -21,6 +21,11 @@
 .checklist-status-icon { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; color: #aab6b8; background: #f1f4f3; border-radius: 50%; }
 .checklist-status-paid { color: #fff; background: #56a58a; }
 .checklist-amount { color: #40545a; font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
+.checklist-actions-heading { min-height: 38px; align-items: center; }
+.checklist-actions-heading > div { flex: 1; }
+.checklist-amount-edit { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
+.checklist-edit-amount { display: grid; width: 28px; height: 28px; flex: 0 0 auto; place-items: center; color: #60777a; background: #edf3f1; border: 0; border-radius: 50%; cursor: pointer; }
+.checklist-edit-amount:disabled { cursor: not-allowed; opacity: .55; }
 .checklist-toggle { justify-self: end; display: grid; grid-template-columns: 1fr 1fr; width: 150px; padding: 3px; background: #edf2f1; border-radius: 6px; }
 .checklist-toggle button { min-height: 31px; color: #7d8e91; background: transparent; border: 0; border-radius: 4px; font-size: 9px; font-weight: 700; cursor: pointer; }
 .checklist-toggle button:disabled { cursor: not-allowed; opacity: .65; }
