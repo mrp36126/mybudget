@@ -1,29 +1,29 @@
 date,description,category,amount
-1,Bond,House,6242.67
-1,Education,School Fees,3360.00
-1,Insurance,Ren Insurance,1366.63
-1,Insurance,Bak Insurance,363.63
-1,Insurance,Toy Insurance,772.28
-1,Insurance,House Content Insurance,770.94
-1,Security,Alarm,380.00
-1,Internet,Fibre,1397.00
-20,Subscription,Netflix,229.00
-1,Subscription,Prime,40.00
-1,Subscription,Vox,65.72
-20,Subscription,DSTV,300.00
-20,Subscription,Apple Music,109.00
-1,Subscription,Afri,100.00
-1,Subscription,Cell,255.85
-1,Utilities,Water,2800.00
-1,Services,Garden Services,850.00
-1,Health,Gym,569.40
-20,Health,Medical Aid,13987.00
-20,Vehicle,Ren,6246.26
-20,Vehicle,Toy,3537.07
-20,Health,Vitality,599.00
-20,Subscription,Sasbo,174.00
-1,Education,Master Math,1940.00
-1,Saving,Holiday P,1000.00
-1,Saving,Holiday G,800.00
-20,Insurance,Boedel,299.88
-1,Subscription,Microsoft,29.00
+1,House,Bond,6242.67
+1,Master Math,Education,1940.00
+1,School Fees,Education,3360.00
+1,Gym,Health,569.40
+1,Bak Insurance,Insurance,363.63
+1,House Content Insurance,Insurance,770.94
+1,Ren Insurance,Insurance,1366.63
+1,Toy Insurance,Insurance,772.28
+1,Fibre,Internet,1397.00
+1,Holiday G,Savings,800.00
+1,Holiday P,Savings,1000.00
+1,Alarm,Security,380.00
+1,Garden Services,Services,850.00
+1,Afri,Subscription,100.00
+1,Cell,Subscription,255.85
+1,Microsoft,Subscription,29.00
+1,Prime,Subscription,40.00
+1,Vox,Subscription,65.72
+1,Rates and Water,Utilities,2800.00
+20,Medical Aid,Health,13987.00
+20,Vitality,Health,599.00
+20,Boedel,Insurance,299.88
+20,Apple Music,Subscription,109.00
+20,DSTV,Subscription,300.00
+20,Netflix,Subscription,229.00
+20,Sasbo,Subscription,174.00
+20,Renault,Vehicle,6246.26
+20,Toyota,Vehicle,3537.07
