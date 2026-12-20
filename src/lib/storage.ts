@@ -1,5 +1,5 @@
 import { openDB, type DBSchema } from 'idb'
-import type { BudgetData, CategoryRecord, ExpenseRecord, HistoricalExpenseRecord, ImportBatch, MonthlyPaymentRecord } from '../domain/models'
+import type { BudgetData, CategoryRecord, ExpenseRecord, HistoricalExpenseRecord, ImportBatch, MonthlyPaymentRecord, RewardPurchaseRecord } from '../domain/models'
 import { emptyBudgetData } from '../domain/models'
 import { findDuplicateIssues, parseCsvText, serializeCsv, type CsvKind } from './csv'
 
@@ -8,6 +8,7 @@ interface BudgetDatabase extends DBSchema {
   monthlyPayments: { key: string; value: MonthlyPaymentRecord }
   categories: { key: string; value: CategoryRecord }
   historicalExpenses: { key: string; value: HistoricalExpenseRecord }
+  rewardPurchases: { key: string; value: RewardPurchaseRecord }
   monthlyPaymentChecks: { key: string; value: MonthlyPaymentCheck }
   meta: { key: string; value: boolean }
 }
@@ -29,6 +30,7 @@ function openBudgetDatabase() {
       if (!database.objectStoreNames.contains('monthlyPayments')) database.createObjectStore('monthlyPayments', { keyPath: 'paymentId' })
       if (!database.objectStoreNames.contains('categories')) database.createObjectStore('categories', { keyPath: 'categoryId' })
       if (!database.objectStoreNames.contains('historicalExpenses')) database.createObjectStore('historicalExpenses', { keyPath: 'recordId' })
+      if (!database.objectStoreNames.contains('rewardPurchases')) database.createObjectStore('rewardPurchases', { keyPath: 'purchaseId' })
       if (!database.objectStoreNames.contains('monthlyPaymentChecks')) database.createObjectStore('monthlyPaymentChecks', { keyPath: 'key' })
       if (!database.objectStoreNames.contains('meta')) database.createObjectStore('meta')
     },
@@ -230,6 +232,37 @@ export async function deleteMonthlyPayment(paymentId: string) {
   }
 }
 
+export async function loadRewardPurchases(): Promise<RewardPurchaseRecord[]> {
+  const database = await openBudgetDatabase()
+  try {
+    return await database.getAll('rewardPurchases')
+  } finally {
+    database.close()
+  }
+}
+
+export async function saveRewardPurchase(record: RewardPurchaseRecord) {
+  const database = await openBudgetDatabase()
+  try {
+    const transaction = database.transaction('rewardPurchases', 'readwrite')
+    await transaction.objectStore('rewardPurchases').put(record)
+    await transaction.done
+  } finally {
+    database.close()
+  }
+}
+
+export async function deleteRewardPurchase(purchaseId: string) {
+  const database = await openBudgetDatabase()
+  try {
+    const transaction = database.transaction('rewardPurchases', 'readwrite')
+    await transaction.objectStore('rewardPurchases').delete(purchaseId)
+    await transaction.done
+  } finally {
+    database.close()
+  }
+}
+
 export async function loadMonthlyPaymentChecks(monthKey: string): Promise<MonthlyPaymentCheck[]> {
   const database = await openBudgetDatabase()
   try {
@@ -267,7 +300,7 @@ export async function clearLocalData() {
   const database = await openBudgetDatabase()
   try {
     const transaction = database.transaction(
-      ['expenses', 'monthlyPayments', 'categories', 'historicalExpenses', 'monthlyPaymentChecks', 'meta'],
+      ['expenses', 'monthlyPayments', 'categories', 'historicalExpenses', 'rewardPurchases', 'monthlyPaymentChecks', 'meta'],
       'readwrite',
     )
     await Promise.all([
@@ -275,6 +308,7 @@ export async function clearLocalData() {
       transaction.objectStore('monthlyPayments').clear(),
       transaction.objectStore('categories').clear(),
       transaction.objectStore('historicalExpenses').clear(),
+      transaction.objectStore('rewardPurchases').clear(),
       transaction.objectStore('monthlyPaymentChecks').clear(),
       transaction.objectStore('meta').put(true, 'initialized'),
       transaction.done,

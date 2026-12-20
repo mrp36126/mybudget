@@ -40,6 +40,14 @@ export interface HistoricalExpenseRecord {
   notes: string
 }
 
+export interface RewardPurchaseRecord {
+  purchaseId: string
+  date: string
+  category: 'Groceries' | 'Fuel' | 'Clicks'
+  amountCents: number
+  notes: string
+}
+
 export interface ImportBatch {
   expenses: ExpenseRecord[]
   monthlyPayments: MonthlyPaymentRecord[]
