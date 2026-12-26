@@ -129,3 +129,24 @@ After running the migration, confirm that these endpoints are available in Supab
 If Supabase reports a 404 for the `/rest/v1/savings_goals` or `/rest/v1/rpc/list_approved_users` paths, the migration has not been applied successfully. Re-run the migration in the Supabase SQL editor, then reload the app. The Chrome `contentscript.js`/ObjectMultiplex messages are normally browser-extension warnings and are unrelated to the application or Supabase requests.
 
 Only approved users can be invited. A goal's creator may invite or remove members, while invited members can view the goal and add or delete their own contributions. Savings goals and contributions are private to their invited members.
+
+## Money owed to me
+
+The **Money owed to me** workspace tab records balances owed to the signed-in user. Each debt includes:
+
+- Person name
+- Optional email address
+- Amount
+- Description
+- Debt month
+- Paid or outstanding status
+
+Use **Send invoice** to open the person's email client with a pre-filled invoice for that debt. Use the status switch to mark the debt paid or unpaid.
+
+Before using this tab, run:
+
+```text
+supabase/migrations/20261226130000_debt_tracking.sql
+```
+
+Debt records are private to the authenticated user through Supabase Row-Level Security.
