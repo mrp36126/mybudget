@@ -83,3 +83,13 @@ Then commit and push using the private repository's normal Git workflow. Confirm
 The app uses React, TypeScript, Vite, Tailwind CSS, Recharts, Lucide React, PapaParse, date-fns, and IndexedDB (`idb`). Vitest and fake-indexeddb are used for tests. PWA support precaches the built application shell; local financial records remain in IndexedDB and are not part of that cache.
 
 The current tests cover CSV schemas and amounts, invalid dates, duplicate detection, atomic import behavior, CRUD persistence, backup restore, and missing-aware historical comparisons.
+
+## Supabase and access setup
+
+1. Create a Supabase project. The organisation dashboard URL is not the project URL; copy `https://<project-ref>.supabase.co` from **Project Settings > API**.
+2. In the Supabase SQL editor, run `supabase/migrations/20261226080000_multi_user_auth.sql`.
+3. Enable email/password authentication in **Authentication > Providers**.
+4. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to `.env.local` for local development and to the Vercel project environment variables.
+5. Set the Supabase redirect URLs for the deployed Vercel URL and `http://localhost:5173`.
+
+The configured administrator email is `pierrejbotha@outlook.com`. New signups start as pending. The administrator sees pending requests and can approve or reject them in the app; rejected users cannot enter. Row-level security limits every user's financial records to their own account.

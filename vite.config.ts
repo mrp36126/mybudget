@@ -15,7 +15,7 @@ export default defineConfig({
       manifest: {
         name: 'MyBudget',
         short_name: 'MyBudget',
-        description: 'Personal expense management stored on this device.',
+        description: 'Personal expense management with private cloud accounts.',
         theme_color: '#142a36',
         background_color: '#f5f7f8',
         display: 'standalone',

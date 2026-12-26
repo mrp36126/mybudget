@@ -189,11 +189,11 @@ function Dashboard() {
           <button className={`nav-item${activeView === 'reports' ? ' nav-item-active' : ''}`} aria-current={activeView === 'reports' ? 'page' : undefined} onClick={() => { setActiveView('reports'); setMenuOpen(false) }}><FileChartColumnIncreasing size={18} /><span>History</span></button>
         </nav>
         <div className="sidebar-bottom">
-          <div className="privacy-note"><ShieldCheck size={17} /><span>Stored on this device</span></div>
+          <div className="privacy-note"><ShieldCheck size={17} /><span>Private Supabase storage</span></div>
           <button className="nav-item" disabled><CircleHelp size={18} /><span>Help &amp; support</span></button>
           <div className="profile-row">
             <span className="profile-avatar">M</span>
-            <span className="profile-copy"><strong>MyBudget</strong><small>Local account</small></span>
+            <span className="profile-copy"><strong>MyBudget</strong><small>Authenticated account</small></span>
             <MoreHorizontal size={19} />
           </div>
         </div>

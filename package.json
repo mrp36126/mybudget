@@ -14,6 +14,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "date-fns": "^4.4.0",
     "idb": "^8.0.4",
     "lucide-react": "^1.94.0",

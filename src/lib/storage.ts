@@ -2,6 +2,7 @@ import { openDB, type DBSchema } from 'idb'
 import type { BudgetData, CategoryRecord, ExpenseRecord, HistoricalExpenseRecord, ImportBatch, MonthlyPaymentRecord, RewardPurchaseRecord } from '../domain/models'
 import { emptyBudgetData } from '../domain/models'
 import { findDuplicateIssues, parseCsvText, serializeCsv, type CsvKind } from './csv'
+import { supabase } from './supabase'
 
 interface BudgetDatabase extends DBSchema {
   expenses: { key: string; value: ExpenseRecord }
@@ -48,6 +49,25 @@ export class ImportValidationError extends Error {
 }
 
 export async function loadBudgetData(): Promise<BudgetData> {
+  if (supabase) {
+    const [expenses, monthlyPayments, categories, historicalExpenses, meta] = await Promise.all([
+      supabase.from('expenses').select('*'),
+      supabase.from('monthly_payments').select('*'),
+      supabase.from('categories').select('*'),
+      supabase.from('historical_expenses').select('*'),
+      supabase.from('app_meta').select('initialized').maybeSingle(),
+    ])
+    for (const result of [expenses, monthlyPayments, categories, historicalExpenses, meta]) {
+      if (result.error) throw result.error
+    }
+    return {
+      expenses: (expenses.data ?? []) as ExpenseRecord[],
+      monthlyPayments: (monthlyPayments.data ?? []) as MonthlyPaymentRecord[],
+      categories: (categories.data ?? []) as CategoryRecord[],
+      historicalExpenses: (historicalExpenses.data ?? []) as HistoricalExpenseRecord[],
+      initialized: meta.data?.initialized === true,
+    }
+  }
   const database = await openBudgetDatabase()
   try {
     const transaction = database.transaction(['expenses', 'monthlyPayments', 'categories', 'historicalExpenses', 'meta'], 'readonly')
@@ -92,6 +112,24 @@ async function commitImportBatch(batch: ImportBatch): Promise<ImportBatch> {
   const current = await loadBudgetData()
   const duplicates = findDuplicateIssues(batch, current)
   if (duplicates.length) throw new ImportValidationError(duplicates)
+  if (supabase) {
+    const { data: session } = await supabase.auth.getSession()
+    const userId = session.session?.user.id
+    if (!userId) throw new Error('Your session has expired. Sign in again.')
+    const owned = <T extends object>(records: readonly T[]) => records.map((record) => ({ ...record, user_id: userId }))
+    const writes = [
+      batch.expenses.length ? supabase.from('expenses').insert(owned(batch.expenses)) : Promise.resolve({ error: null }),
+      batch.monthlyPayments.length ? supabase.from('monthly_payments').insert(owned(batch.monthlyPayments)) : Promise.resolve({ error: null }),
+      batch.categories.length ? supabase.from('categories').insert(owned(batch.categories)) : Promise.resolve({ error: null }),
+      batch.historicalExpenses.length ? supabase.from('historical_expenses').insert(owned(batch.historicalExpenses)) : Promise.resolve({ error: null }),
+    ]
+    const results = await Promise.all(writes)
+    const error = results.find((result) => result.error)?.error
+    if (error) throw error
+    const meta = await supabase.from('app_meta').upsert({ user_id: userId, initialized: true })
+    if (meta.error) throw meta.error
+    return batch
+  }
 
   const database = await openBudgetDatabase()
   const transaction = database.transaction(['expenses', 'monthlyPayments', 'categories', 'historicalExpenses', 'meta'], 'readwrite')
@@ -179,6 +217,22 @@ export async function downloadBackupJson() {
 }
 
 export async function saveExpense(record: ExpenseRecord, mode: 'create' | 'update') {
+  if (supabase) {
+    const { data: session } = await supabase.auth.getSession()
+    const userId = session.session?.user.id
+    if (!userId) throw new Error('Your session has expired. Sign in again.')
+    if (mode === 'update') {
+      const existing = await supabase.from('expenses').select('expenseId').eq('expenseId', record.expenseId).maybeSingle()
+      if (existing.error) throw existing.error
+      if (!existing.data) throw new Error('This expense no longer exists. Reload the page and try again.')
+    }
+    const result = mode === 'create'
+      ? await supabase.from('expenses').insert({ ...record, user_id: userId })
+      : await supabase.from('expenses').update(record).eq('expenseId', record.expenseId)
+    if (result.error) throw result.error
+    await supabase.from('app_meta').upsert({ user_id: userId, initialized: true })
+    return
+  }
   const database = await openBudgetDatabase()
   const transaction = database.transaction(['expenses', 'meta'], 'readwrite')
   try {
@@ -195,6 +249,11 @@ export async function saveExpense(record: ExpenseRecord, mode: 'create' | 'updat
 }
 
 export async function deleteExpense(expenseId: string) {
+  if (supabase) {
+    const result = await supabase.from('expenses').delete().eq('expenseId', expenseId)
+    if (result.error) throw result.error
+    return
+  }
   const database = await openBudgetDatabase()
   try {
     const transaction = database.transaction('expenses', 'readwrite')
@@ -206,6 +265,22 @@ export async function deleteExpense(expenseId: string) {
 }
 
 export async function saveMonthlyPayment(record: MonthlyPaymentRecord, mode: 'create' | 'update') {
+  if (supabase) {
+    const { data: session } = await supabase.auth.getSession()
+    const userId = session.session?.user.id
+    if (!userId) throw new Error('Your session has expired. Sign in again.')
+    if (mode === 'update') {
+      const existing = await supabase.from('monthly_payments').select('paymentId').eq('paymentId', record.paymentId).maybeSingle()
+      if (existing.error) throw existing.error
+      if (!existing.data) throw new Error('This recurring payment no longer exists. Reload the page and try again.')
+    }
+    const result = mode === 'create'
+      ? await supabase.from('monthly_payments').insert({ ...record, user_id: userId })
+      : await supabase.from('monthly_payments').update(record).eq('paymentId', record.paymentId)
+    if (result.error) throw result.error
+    await supabase.from('app_meta').upsert({ user_id: userId, initialized: true })
+    return
+  }
   const database = await openBudgetDatabase()
   const transaction = database.transaction(['monthlyPayments', 'meta'], 'readwrite')
   try {
@@ -222,6 +297,11 @@ export async function saveMonthlyPayment(record: MonthlyPaymentRecord, mode: 'cr
 }
 
 export async function deleteMonthlyPayment(paymentId: string) {
+  if (supabase) {
+    const result = await supabase.from('monthly_payments').delete().eq('paymentId', paymentId)
+    if (result.error) throw result.error
+    return
+  }
   const database = await openBudgetDatabase()
   try {
     const transaction = database.transaction('monthlyPayments', 'readwrite')
@@ -233,6 +313,11 @@ export async function deleteMonthlyPayment(paymentId: string) {
 }
 
 export async function loadRewardPurchases(): Promise<RewardPurchaseRecord[]> {
+  if (supabase) {
+    const result = await supabase.from('reward_purchases').select('*').order('date', { ascending: false })
+    if (result.error) throw result.error
+    return (result.data ?? []) as RewardPurchaseRecord[]
+  }
   const database = await openBudgetDatabase()
   try {
     return await database.getAll('rewardPurchases')
@@ -242,6 +327,14 @@ export async function loadRewardPurchases(): Promise<RewardPurchaseRecord[]> {
 }
 
 export async function saveRewardPurchase(record: RewardPurchaseRecord) {
+  if (supabase) {
+    const { data: session } = await supabase.auth.getSession()
+    const userId = session.session?.user.id
+    if (!userId) throw new Error('Your session has expired. Sign in again.')
+    const result = await supabase.from('reward_purchases').upsert({ ...record, user_id: userId })
+    if (result.error) throw result.error
+    return
+  }
   const database = await openBudgetDatabase()
   try {
     const transaction = database.transaction('rewardPurchases', 'readwrite')
@@ -253,6 +346,11 @@ export async function saveRewardPurchase(record: RewardPurchaseRecord) {
 }
 
 export async function deleteRewardPurchase(purchaseId: string) {
+  if (supabase) {
+    const result = await supabase.from('reward_purchases').delete().eq('purchaseId', purchaseId)
+    if (result.error) throw result.error
+    return
+  }
   const database = await openBudgetDatabase()
   try {
     const transaction = database.transaction('rewardPurchases', 'readwrite')
@@ -264,6 +362,11 @@ export async function deleteRewardPurchase(purchaseId: string) {
 }
 
 export async function loadMonthlyPaymentChecks(monthKey: string): Promise<MonthlyPaymentCheck[]> {
+  if (supabase) {
+    const result = await supabase.from('monthly_payment_checks').select('*').eq('monthKey', monthKey)
+    if (result.error) throw result.error
+    return (result.data ?? []) as MonthlyPaymentCheck[]
+  }
   const database = await openBudgetDatabase()
   try {
     const records = await database.getAll('monthlyPaymentChecks')
@@ -274,6 +377,15 @@ export async function loadMonthlyPaymentChecks(monthKey: string): Promise<Monthl
 }
 
 export async function setMonthlyPaymentCheck(monthKey: string, paymentId: string, paid: boolean) {
+  if (supabase) {
+    const { data: session } = await supabase.auth.getSession()
+    const userId = session.session?.user.id
+    if (!userId) throw new Error('Your session has expired. Sign in again.')
+    const key = `${monthKey}:${paymentId}`
+    const result = await supabase.from('monthly_payment_checks').upsert({ key, monthKey, paymentId, paid, user_id: userId })
+    if (result.error) throw result.error
+    return
+  }
   const database = await openBudgetDatabase()
   try {
     const transaction = database.transaction('monthlyPaymentChecks', 'readwrite')
@@ -297,6 +409,19 @@ export async function downloadCsv(kind: CsvKind) {
 }
 
 export async function clearLocalData() {
+  if (supabase) {
+    const tables = ['expenses', 'monthly_payments', 'categories', 'historical_expenses', 'reward_purchases', 'monthly_payment_checks'] as const
+    for (const table of tables) {
+      const result = await supabase.from(table).delete().neq('user_id', '00000000-0000-0000-0000-000000000000')
+      if (result.error) throw result.error
+    }
+    const { data: session } = await supabase.auth.getSession()
+    const userId = session.session?.user.id
+    if (userId) {
+      await supabase.from('app_meta').upsert({ user_id: userId, initialized: true })
+    }
+    return
+  }
   const database = await openBudgetDatabase()
   try {
     const transaction = database.transaction(
