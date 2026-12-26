@@ -1,0 +1,41 @@
+.savings-page{display:grid;gap:18px}
+.savings-error{margin:0;color:#a43d3d}
+.savings-empty{display:grid;place-items:center;gap:8px;min-height:280px;border:1px dashed #cedbd8;border-radius:14px;background:#fff;text-align:center}
+.savings-empty>span{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:#eaf5f1;color:#168b73}
+.savings-empty h3,.savings-empty p{margin:0}
+.savings-empty button{margin-top:8px;border:0;border-radius:8px;padding:10px 14px;background:#168b73;color:#fff;font-weight:800}
+.savings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.savings-card{border:1px solid #e2e8e6;border-radius:14px;padding:18px;background:#fff}
+.savings-card-heading,.savings-card-heading>div,.savings-card-meta,.contribution-row{display:flex;align-items:center}
+.savings-card-heading{justify-content:space-between}
+.savings-card-heading>div{gap:10px}
+.savings-card-heading h3,.savings-card-heading p{margin:0}
+.savings-card-heading p{margin-top:3px;color:#7b8986;font-size:12px}
+.savings-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:#eaf5f1;color:#168b73}
+.savings-total{display:flex;align-items:baseline;gap:7px;margin:20px 0 8px}
+.savings-total strong{font-size:24px}
+.savings-total span{color:#7b8986}
+.savings-progress{height:8px;overflow:hidden;border-radius:999px;background:#edf1f0}
+.savings-progress span{display:block;height:100%;border-radius:999px;background:#168b73}
+.savings-card-meta{justify-content:space-between;margin-top:7px;color:#73817e;font-size:12px}
+.savings-card-meta span:last-child{display:flex;align-items:center;gap:5px}
+.contribution-list{display:grid;margin-top:16px;border-top:1px solid #edf1f0}
+.contribution-row{gap:10px;padding:10px 0;border-bottom:1px solid #edf1f0}
+.contribution-row>span{display:grid;gap:2px;min-width:0;flex:1}
+.contribution-row small{color:#7b8986}
+.contribution-row button{border:0;background:none;color:#9a6868;cursor:pointer}
+.contribution-empty{margin:12px 0 0;color:#87948f}
+.savings-dialog{width:min(520px,calc(100vw - 32px))}
+.savings-form{display:grid;gap:14px}
+.savings-form label{display:grid;gap:6px;font-size:14px;font-weight:700}
+.savings-form input{box-sizing:border-box;width:100%;border:1px solid #cbd8d5;border-radius:8px;padding:10px 12px}
+.savings-form fieldset{border:1px solid #dfe7e5;border-radius:10px;padding:10px}
+.savings-form legend{font-size:13px;font-weight:800}
+.savings-member-option{display:flex!important;grid-template-columns:auto 1fr;align-items:center;gap:9px;padding:7px}
+.savings-member-option input{width:auto}
+.savings-member-option span{display:grid}
+.savings-member-option small{color:#7b8986}
+.savings-form-actions{display:flex;justify-content:flex-end;gap:8px}
+.savings-form-actions button{border:1px solid #d6e0de;border-radius:8px;padding:9px 12px;background:#fff;font-weight:700}
+.savings-form-actions button[type=submit]{border-color:#168b73;background:#168b73;color:#fff}
+@media(max-width:900px){.savings-grid{grid-template-columns:1fr}}

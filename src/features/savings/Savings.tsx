@@ -1,0 +1,158 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { format } from 'date-fns'
+import { PiggyBank, Plus, Trash2, Users, X } from 'lucide-react'
+import {
+  addSavingsContribution,
+  createSavingsGoal,
+  deleteSavingsContribution,
+  listApprovedUsers,
+  loadSavingsGoals,
+  type ApprovedUser,
+  type SavingsContribution,
+  type SavingsGoal,
+  type SavingsMember,
+} from '../../lib/savings'
+import { parseAmountCents } from '../../lib/csv'
+import './Savings.css'
+
+const money = (cents: number) => `R ${(cents / 100).toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+
+export function Savings() {
+  const [goals, setGoals] = useState<SavingsGoal[]>([])
+  const [members, setMembers] = useState<SavingsMember[]>([])
+  const [contributions, setContributions] = useState<SavingsContribution[]>([])
+  const [approvedUsers, setApprovedUsers] = useState<ApprovedUser[]>([])
+  const [goalOpen, setGoalOpen] = useState(false)
+  const [contributionGoalId, setContributionGoalId] = useState<string | null>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
+
+  async function reload() {
+    const data = await loadSavingsGoals()
+    setGoals(data.goals)
+    setMembers(data.members)
+    setContributions(data.contributions)
+  }
+
+  useEffect(() => {
+    void Promise.all([reload(), listApprovedUsers()])
+      .then(([, users]) => setApprovedUsers(users))
+      .catch((cause) => setError(cause instanceof Error ? cause.message : 'Savings could not be loaded.'))
+      .finally(() => setLoading(false))
+  }, [])
+
+  return (
+    <section className="savings-page" aria-labelledby="savings-heading">
+      <div className="management-heading">
+        <div><h2 id="savings-heading">Savings goals</h2><p>Create shared goals and record every contribution.</p></div>
+        <button className="management-primary-button" type="button" onClick={() => setGoalOpen(true)}><Plus size={16} />New savings goal</button>
+      </div>
+      {error && <p className="savings-error">{error}</p>}
+      {loading ? <div className="management-empty">Loading savings goals...</div> : goals.length === 0 ? (
+        <div className="savings-empty"><span><PiggyBank size={28} /></span><h3>No savings goals yet</h3><p>Create a goal, invite approved users, and record monthly contributions.</p><button type="button" onClick={() => setGoalOpen(true)}>Create your first goal</button></div>
+      ) : (
+        <div className="savings-grid">
+          {goals.map((goal) => {
+            const goalContributions = contributions.filter((item) => item.goalId === goal.id)
+            const savedCents = goalContributions.reduce((total, item) => total + item.amountCents, 0)
+            const percentage = goal.targetCents ? Math.min(savedCents / goal.targetCents * 100, 100) : 0
+            const goalMembers = members.filter((item) => item.goalId === goal.id)
+            return (
+              <article className="savings-card" key={goal.id}>
+                <div className="savings-card-heading"><div><span className="savings-icon"><PiggyBank size={19} /></span><div><h3>{goal.name}</h3>{goal.targetDate && <p>Target {format(new Date(`${goal.targetDate}T00:00:00`), 'dd MMM yyyy')}</p>}</div></div><button type="button" className="icon-button" aria-label={`Add contribution to ${goal.name}`} onClick={() => setContributionGoalId(goal.id)}><Plus size={18} /></button></div>
+                <div className="savings-total"><strong>{money(savedCents)}</strong><span>of {money(goal.targetCents)}</span></div>
+                <div className="savings-progress"><span style={{ width: `${percentage}%` }} /></div>
+                <div className="savings-card-meta"><span>{percentage.toFixed(0)}% saved</span><span><Users size={14} />{goalMembers.length} member{goalMembers.length === 1 ? '' : 's'}</span></div>
+                <div className="contribution-list">
+                  {goalContributions.length === 0 ? <p className="contribution-empty">No contributions recorded.</p> : [...goalContributions].sort((a, b) => b.date.localeCompare(a.date)).map((contribution) => (
+                    <div className="contribution-row" key={contribution.id}>
+                      <span><strong>{contribution.displayName}</strong><small>{format(new Date(`${contribution.date}T00:00:00`), 'dd MMM yyyy')}{contribution.notes ? ` · ${contribution.notes}` : ''}</small></span>
+                      <strong>{money(contribution.amountCents)}</strong>
+                      <button type="button" disabled={busy} aria-label={`Delete contribution by ${contribution.displayName}`} title="Delete contribution" onClick={() => void removeContribution(contribution.id)}><Trash2 size={15} /></button>
+                    </div>
+                  ))}
+                </div>
+              </article>
+            )
+          })}
+        </div>
+      )}
+      {goalOpen && <GoalDialog users={approvedUsers} onClose={() => setGoalOpen(false)} onCreated={async () => { setGoalOpen(false); await reload() }} />}
+      {contributionGoalId && <ContributionDialog goal={goals.find((goal) => goal.id === contributionGoalId)!} onClose={() => setContributionGoalId(null)} onAdded={async () => { setContributionGoalId(null); await reload() }} />}
+    </section>
+  )
+
+  async function removeContribution(contributionId: string) {
+    if (!window.confirm('Delete this savings contribution?')) return
+    setBusy(true)
+    setError('')
+    try {
+      await deleteSavingsContribution(contributionId)
+      await reload()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The contribution could not be deleted.')
+    } finally {
+      setBusy(false)
+    }
+  }
+}
+
+function GoalDialog({ users, onClose, onCreated }: { users: ApprovedUser[]; onClose: () => void; onCreated: () => Promise<void> }) {
+  const [name, setName] = useState('')
+  const [target, setTarget] = useState('')
+  const [targetDate, setTargetDate] = useState('')
+  const [memberIds, setMemberIds] = useState<string[]>([])
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    const targetCents = parseAmountCents(target)
+    if (!name.trim() || targetCents === null) {
+      setError('Enter a name and target amount greater than zero.')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      await createSavingsGoal(name.trim(), targetCents, targetDate || null, memberIds)
+      await onCreated()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The goal could not be created.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <div className="management-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><section className="management-dialog savings-dialog" role="dialog" aria-modal="true"><div className="dialog-heading"><div><p className="dialog-eyebrow">NEW SAVINGS GOAL</p><h2>What are you saving for?</h2></div><button className="dialog-close" type="button" aria-label="Close" onClick={onClose}><X size={18} /></button></div><form className="savings-form" onSubmit={submit}><label>Goal name<input value={name} onChange={(event) => setName(event.target.value)} placeholder="Holiday" required /></label><label>Target amount<input value={target} onChange={(event) => setTarget(event.target.value)} placeholder="30000.00" inputMode="decimal" required /></label><label>Target date <small>(optional)</small><input type="date" value={targetDate} onChange={(event) => setTargetDate(event.target.value)} /></label><fieldset><legend>Invite approved users</legend>{users.length === 0 ? <p>No approved users are available yet.</p> : users.map((user) => <label className="savings-member-option" key={user.id}><input type="checkbox" checked={memberIds.includes(user.id)} onChange={(event) => setMemberIds((current) => event.target.checked ? [...current, user.id] : current.filter((id) => id !== user.id))} /><span><strong>{user.displayName}</strong><small>{user.email}</small></span></label>)}</fieldset>{error && <p className="savings-error">{error}</p>}<div className="savings-form-actions"><button type="button" onClick={onClose}>Cancel</button><button type="submit" disabled={busy}>{busy ? 'Creating...' : 'Create goal'}</button></div></form></section></div>
+}
+
+function ContributionDialog({ goal, onClose, onAdded }: { goal: SavingsGoal; onClose: () => void; onAdded: () => Promise<void> }) {
+  const [amount, setAmount] = useState('')
+  const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'))
+  const [notes, setNotes] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    const amountCents = parseAmountCents(amount)
+    if (amountCents === null) {
+      setError('Enter an amount greater than zero.')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      await addSavingsContribution(goal.id, amountCents, date, notes.trim())
+      await onAdded()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The contribution could not be saved.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <div className="management-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><section className="management-dialog savings-dialog" role="dialog" aria-modal="true"><div className="dialog-heading"><div><p className="dialog-eyebrow">ADD CONTRIBUTION</p><h2>{goal.name}</h2></div><button className="dialog-close" type="button" aria-label="Close" onClick={onClose}><X size={18} /></button></div><form className="savings-form" onSubmit={submit}><label>Amount<input value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="300.00" inputMode="decimal" required /></label><label>Date<input type="date" value={date} onChange={(event) => setDate(event.target.value)} required /></label><label>Notes <small>(optional)</small><input value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Monthly savings" /></label>{error && <p className="savings-error">{error}</p>}<div className="savings-form-actions"><button type="button" onClick={onClose}>Cancel</button><button type="submit" disabled={busy}>{busy ? 'Saving...' : 'Add contribution'}</button></div></form></section></div>
+}

@@ -106,3 +106,17 @@ The current tests cover CSV schemas and amounts, invalid dates, duplicate detect
 5. Set the Supabase redirect URLs for the deployed Vercel URL and `http://localhost:5173`.
 
 The configured administrator email is `pierrejbotha@outlook.com`. New signups start as pending. The administrator sees pending requests and can approve or reject them in the app; rejected users cannot enter. Row-level security limits every user's financial records to their own account.
+
+## Shared savings goals
+
+The **Savings** workspace tab lets approved users create savings goals, set a target amount and optional target date, invite approved users to a goal, and record contributions.
+
+Each contribution includes its amount, date, optional note, and the authenticated user who contributed it. The goal card combines all member contributions into a total and progress percentage.
+
+Before using Savings, run the migration at:
+
+```text
+supabase/migrations/20261226093500_savings_goals.sql
+```
+
+Only approved users can be invited. A goal's creator may invite or remove members, while invited members can view the goal and add or delete their own contributions. Savings goals and contributions are private to their invited members.
