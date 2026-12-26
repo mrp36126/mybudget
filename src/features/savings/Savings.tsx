@@ -179,18 +179,34 @@ function SavingsEmailDialog({
       return
     }
 
-    const monthlyTotals = new Map<string, number>()
+    const monthlyBreakdown = new Map<string, { totalCents: number; contributors: Map<string, number> }>()
     for (const contribution of contributions) {
       const month = contribution.date.slice(0, 7)
-      monthlyTotals.set(month, (monthlyTotals.get(month) ?? 0) + contribution.amountCents)
+      const breakdown = monthlyBreakdown.get(month) ?? {
+        totalCents: 0,
+        contributors: new Map<string, number>(),
+      }
+      breakdown.totalCents += contribution.amountCents
+      breakdown.contributors.set(
+        contribution.displayName,
+        (breakdown.contributors.get(contribution.displayName) ?? 0) + contribution.amountCents,
+      )
+      monthlyBreakdown.set(month, breakdown)
     }
 
-    const sortedMonths = [...monthlyTotals.keys()].sort((left, right) => right.localeCompare(left))
+    const sortedMonths = [...monthlyBreakdown.keys()].sort((left, right) => right.localeCompare(left))
     const savedCents = contributions.reduce((total, item) => total + item.amountCents, 0)
     const monthlyLines = sortedMonths.length
       ? sortedMonths.map((month) => {
         const monthDate = new Date(`${month}-01T00:00:00`)
-        return `${format(monthDate, 'MMMM yyyy')} | ${money(monthlyTotals.get(month) ?? 0)}`
+        const breakdown = monthlyBreakdown.get(month)!
+        const contributorLines = [...breakdown.contributors.entries()]
+          .sort(([left], [right]) => left.localeCompare(right))
+          .map(([name, amountCents]) => `${format(monthDate, 'MMMM yyyy')} - ${name} made a contribution of ${money(amountCents)}`)
+        return [
+          `${format(monthDate, 'MMMM yyyy')} total: ${money(breakdown.totalCents)}`,
+          ...contributorLines,
+        ].join('\r\n')
       })
       : ['No contributions recorded']
 
