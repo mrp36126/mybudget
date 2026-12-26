@@ -4,7 +4,7 @@ import { emptyBudgetData } from '../domain/models'
 import { findDuplicateIssues, parseCsvText, serializeCsv, type CsvKind } from './csv'
 import { supabase } from './supabase'
 
-const useSupabase = Boolean(supabase && typeof window !== 'undefined')
+const useSupabase = typeof window !== 'undefined'
 
 interface BudgetDatabase extends DBSchema {
   expenses: { key: string; value: ExpenseRecord }
@@ -51,7 +51,7 @@ export class ImportValidationError extends Error {
 }
 
 export async function loadBudgetData(): Promise<BudgetData> {
-  if (useSupabase) {
+  if (useSupabase && supabase) {
     const [expenses, monthlyPayments, categories, historicalExpenses, meta] = await Promise.all([
       supabase.from('expenses').select('*'),
       supabase.from('monthly_payments').select('*'),
@@ -114,7 +114,7 @@ async function commitImportBatch(batch: ImportBatch): Promise<ImportBatch> {
   const current = await loadBudgetData()
   const duplicates = findDuplicateIssues(batch, current)
   if (duplicates.length) throw new ImportValidationError(duplicates)
-  if (useSupabase) {
+  if (useSupabase && supabase) {
     const { data: session } = await supabase.auth.getSession()
     const userId = session.session?.user.id
     if (!userId) throw new Error('Your session has expired. Sign in again.')
@@ -219,7 +219,7 @@ export async function downloadBackupJson() {
 }
 
 export async function saveExpense(record: ExpenseRecord, mode: 'create' | 'update') {
-  if (useSupabase) {
+  if (useSupabase && supabase) {
     const { data: session } = await supabase.auth.getSession()
     const userId = session.session?.user.id
     if (!userId) throw new Error('Your session has expired. Sign in again.')
@@ -251,7 +251,7 @@ export async function saveExpense(record: ExpenseRecord, mode: 'create' | 'updat
 }
 
 export async function deleteExpense(expenseId: string) {
-  if (useSupabase) {
+  if (useSupabase && supabase) {
     const result = await supabase.from('expenses').delete().eq('expenseId', expenseId)
     if (result.error) throw result.error
     return
@@ -267,7 +267,7 @@ export async function deleteExpense(expenseId: string) {
 }
 
 export async function saveMonthlyPayment(record: MonthlyPaymentRecord, mode: 'create' | 'update') {
-  if (useSupabase) {
+  if (useSupabase && supabase) {
     const { data: session } = await supabase.auth.getSession()
     const userId = session.session?.user.id
     if (!userId) throw new Error('Your session has expired. Sign in again.')
@@ -299,7 +299,7 @@ export async function saveMonthlyPayment(record: MonthlyPaymentRecord, mode: 'cr
 }
 
 export async function deleteMonthlyPayment(paymentId: string) {
-  if (useSupabase) {
+  if (useSupabase && supabase) {
     const result = await supabase.from('monthly_payments').delete().eq('paymentId', paymentId)
     if (result.error) throw result.error
     return
@@ -315,7 +315,7 @@ export async function deleteMonthlyPayment(paymentId: string) {
 }
 
 export async function loadRewardPurchases(): Promise<RewardPurchaseRecord[]> {
-  if (useSupabase) {
+  if (useSupabase && supabase) {
     const result = await supabase.from('reward_purchases').select('*').order('date', { ascending: false })
     if (result.error) throw result.error
     return (result.data ?? []) as RewardPurchaseRecord[]
@@ -329,7 +329,7 @@ export async function loadRewardPurchases(): Promise<RewardPurchaseRecord[]> {
 }
 
 export async function saveRewardPurchase(record: RewardPurchaseRecord) {
-  if (useSupabase) {
+  if (useSupabase && supabase) {
     const { data: session } = await supabase.auth.getSession()
     const userId = session.session?.user.id
     if (!userId) throw new Error('Your session has expired. Sign in again.')
@@ -348,7 +348,7 @@ export async function saveRewardPurchase(record: RewardPurchaseRecord) {
 }
 
 export async function deleteRewardPurchase(purchaseId: string) {
-  if (useSupabase) {
+  if (useSupabase && supabase) {
     const result = await supabase.from('reward_purchases').delete().eq('purchaseId', purchaseId)
     if (result.error) throw result.error
     return
@@ -364,7 +364,7 @@ export async function deleteRewardPurchase(purchaseId: string) {
 }
 
 export async function loadMonthlyPaymentChecks(monthKey: string): Promise<MonthlyPaymentCheck[]> {
-  if (useSupabase) {
+  if (useSupabase && supabase) {
     const result = await supabase.from('monthly_payment_checks').select('*').eq('monthKey', monthKey)
     if (result.error) throw result.error
     return (result.data ?? []) as MonthlyPaymentCheck[]
@@ -379,7 +379,7 @@ export async function loadMonthlyPaymentChecks(monthKey: string): Promise<Monthl
 }
 
 export async function setMonthlyPaymentCheck(monthKey: string, paymentId: string, paid: boolean) {
-  if (useSupabase) {
+  if (useSupabase && supabase) {
     const { data: session } = await supabase.auth.getSession()
     const userId = session.session?.user.id
     if (!userId) throw new Error('Your session has expired. Sign in again.')
@@ -411,7 +411,7 @@ export async function downloadCsv(kind: CsvKind) {
 }
 
 export async function clearLocalData() {
-  if (useSupabase) {
+  if (useSupabase && supabase) {
     const tables = ['expenses', 'monthly_payments', 'categories', 'historical_expenses', 'reward_purchases', 'monthly_payment_checks'] as const
     for (const table of tables) {
       const result = await supabase.from(table).delete().neq('user_id', '00000000-0000-0000-0000-000000000000')
