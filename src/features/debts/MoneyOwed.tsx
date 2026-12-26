@@ -60,22 +60,31 @@ export function MoneyOwed() {
     )
     const invoiceItems = matchingDebts.length ? matchingDebts : [debt]
     const totalCents = invoiceItems.reduce((total, item) => total + item.amountCents, 0)
-    const subject = `Invoice: ${debt.personName} - ${money(totalCents)}`
+    const invoiceNumber = `MB-${format(new Date(), 'yyyyMMdd')}-${debt.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`
+    const subject = `Invoice ${invoiceNumber} - ${money(totalCents)}`
     const itemLines = invoiceItems.map((item) => {
       const monthLabel = format(parse(item.month, 'yyyy-MM', new Date()), 'MMMM yyyy')
-      return `- ${item.description} (${monthLabel}): ${money(item.amountCents)}`
+      return `${item.description} | ${monthLabel} | ${money(item.amountCents)}`
     })
     const body = [
-      `Hello ${debt.personName},`,
+      'INVOICE',
+      `Invoice number: ${invoiceNumber}`,
+      `Issued: ${format(new Date(), 'dd MMMM yyyy')}`,
       '',
-      'Please find the following outstanding items:',
+      `BILL TO`,
+      debt.personName,
+      debt.personEmail,
       '',
+      'ITEM                         PERIOD             AMOUNT',
+      '------------------------------------------------------------',
       ...itemLines,
+      '------------------------------------------------------------',
+      `TOTAL AMOUNT DUE:           ${money(totalCents)}`,
       '',
-      `Total amount owed: ${money(totalCents)}`,
+      'Please arrange payment at your earliest convenience.',
       '',
-      'Kind regards',
-    ].join('\n')
+      'Thank you.',
+    ].join('\r\n')
     window.location.href = `mailto:${encodeURIComponent(debt.personEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
   }
 
