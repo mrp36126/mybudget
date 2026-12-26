@@ -113,6 +113,8 @@ The **Savings** workspace tab lets approved users create savings goals, set a ta
 
 Each contribution includes its amount, date, optional note, and the authenticated user who contributed it. The goal card combines all member contributions into a total and progress percentage.
 
+Each goal includes an email action. Enter a recipient name and email address to open the email client with a savings update containing monthly contribution totals and the overall amount saved to date.
+
 Before using Savings, run the migration at:
 
 ```text

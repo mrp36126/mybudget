@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { format } from 'date-fns'
-import { PiggyBank, Plus, Trash2, Users, X } from 'lucide-react'
+import { Mail, PiggyBank, Plus, Trash2, Users, X } from 'lucide-react'
 import {
   addSavingsContribution,
   createSavingsGoal,
@@ -24,6 +24,7 @@ export function Savings() {
   const [approvedUsers, setApprovedUsers] = useState<ApprovedUser[]>([])
   const [goalOpen, setGoalOpen] = useState(false)
   const [contributionGoalId, setContributionGoalId] = useState<string | null>(null)
+  const [emailGoalId, setEmailGoalId] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -60,7 +61,7 @@ export function Savings() {
             const goalMembers = members.filter((item) => item.goalId === goal.id)
             return (
               <article className="savings-card" key={goal.id}>
-                <div className="savings-card-heading"><div><span className="savings-icon"><PiggyBank size={19} /></span><div><h3>{goal.name}</h3>{goal.targetDate && <p>Target {format(new Date(`${goal.targetDate}T00:00:00`), 'dd MMM yyyy')}</p>}</div></div><button type="button" className="icon-button" aria-label={`Add contribution to ${goal.name}`} onClick={() => setContributionGoalId(goal.id)}><Plus size={18} /></button></div>
+                <div className="savings-card-heading"><div><span className="savings-icon"><PiggyBank size={19} /></span><div><h3>{goal.name}</h3>{goal.targetDate && <p>Target {format(new Date(`${goal.targetDate}T00:00:00`), 'dd MMM yyyy')}</p>}</div></div><div className="savings-card-actions"><button type="button" className="icon-button" aria-label={`Email savings update for ${goal.name}`} onClick={() => setEmailGoalId(goal.id)}><Mail size={18} /></button><button type="button" className="icon-button" aria-label={`Add contribution to ${goal.name}`} onClick={() => setContributionGoalId(goal.id)}><Plus size={18} /></button></div></div>
                 <div className="savings-total"><strong>{money(savedCents)}</strong><span>of {money(goal.targetCents)}</span></div>
                 <div className="savings-progress"><span style={{ width: `${percentage}%` }} /></div>
                 <div className="savings-card-meta"><span>{percentage.toFixed(0)}% saved</span><span><Users size={14} />{goalMembers.length} member{goalMembers.length === 1 ? '' : 's'}</span></div>
@@ -80,6 +81,7 @@ export function Savings() {
       )}
       {goalOpen && <GoalDialog users={approvedUsers} onClose={() => setGoalOpen(false)} onCreated={async () => { setGoalOpen(false); await reload() }} />}
       {contributionGoalId && <ContributionDialog goal={goals.find((goal) => goal.id === contributionGoalId)!} onClose={() => setContributionGoalId(null)} onAdded={async () => { setContributionGoalId(null); await reload() }} />}
+      {emailGoalId && <SavingsEmailDialog goal={goals.find((goal) => goal.id === emailGoalId)!} contributions={contributions.filter((item) => item.goalId === emailGoalId)} onClose={() => setEmailGoalId(null)} />}
     </section>
   )
 
@@ -155,4 +157,77 @@ function ContributionDialog({ goal, onClose, onAdded }: { goal: SavingsGoal; onC
   }
 
   return <div className="management-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><section className="management-dialog savings-dialog" role="dialog" aria-modal="true"><div className="dialog-heading"><div><p className="dialog-eyebrow">ADD CONTRIBUTION</p><h2>{goal.name}</h2></div><button className="dialog-close" type="button" aria-label="Close" onClick={onClose}><X size={18} /></button></div><form className="savings-form" onSubmit={submit}><label>Amount<input value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="300.00" inputMode="decimal" required /></label><label>Date<input type="date" value={date} onChange={(event) => setDate(event.target.value)} required /></label><label>Notes <small>(optional)</small><input value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Monthly savings" /></label>{error && <p className="savings-error">{error}</p>}<div className="savings-form-actions"><button type="button" onClick={onClose}>Cancel</button><button type="submit" disabled={busy}>{busy ? 'Saving...' : 'Add contribution'}</button></div></form></section></div>
+}
+
+function SavingsEmailDialog({
+  goal,
+  contributions,
+  onClose,
+}: {
+  goal: SavingsGoal
+  contributions: SavingsContribution[]
+  onClose: () => void
+}) {
+  const [recipientName, setRecipientName] = useState('')
+  const [recipientEmail, setRecipientEmail] = useState('')
+  const [error, setError] = useState('')
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    if (!recipientName.trim() || !recipientEmail.trim()) {
+      setError('Enter the recipient name and email address.')
+      return
+    }
+
+    const monthlyTotals = new Map<string, number>()
+    for (const contribution of contributions) {
+      const month = contribution.date.slice(0, 7)
+      monthlyTotals.set(month, (monthlyTotals.get(month) ?? 0) + contribution.amountCents)
+    }
+
+    const sortedMonths = [...monthlyTotals.keys()].sort((left, right) => right.localeCompare(left))
+    const savedCents = contributions.reduce((total, item) => total + item.amountCents, 0)
+    const monthlyLines = sortedMonths.length
+      ? sortedMonths.map((month) => {
+        const monthDate = new Date(`${month}-01T00:00:00`)
+        return `${format(monthDate, 'MMMM yyyy')} | ${money(monthlyTotals.get(month) ?? 0)}`
+      })
+      : ['No contributions recorded']
+
+    const subject = `Savings update: ${goal.name} - ${money(savedCents)} saved`
+    const body = [
+      'SAVINGS UPDATE',
+      '',
+      `Hello ${recipientName.trim()},`,
+      '',
+      `Goal: ${goal.name}`,
+      `Target: ${money(goal.targetCents)}`,
+      goal.targetDate ? `Target date: ${format(new Date(`${goal.targetDate}T00:00:00`), 'dd MMMM yyyy')}` : '',
+      '',
+      'MONTHLY CONTRIBUTIONS',
+      '--------------------------------',
+      ...monthlyLines,
+      '--------------------------------',
+      `TOTAL SAVED TO DATE: ${money(savedCents)}`,
+      `PROGRESS: ${goal.targetCents ? Math.min(savedCents / goal.targetCents * 100, 100).toFixed(0) : 0}%`,
+      '',
+      'Thank you.',
+    ].filter((line, index, lines) => !(line === '' && lines[index - 1] === '')).join('\r\n')
+
+    window.location.href = `mailto:${encodeURIComponent(recipientEmail.trim())}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+  }
+
+  return (
+    <div className="management-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <section className="management-dialog savings-dialog" role="dialog" aria-modal="true" aria-labelledby="savings-email-title">
+        <div className="dialog-heading"><div><p className="dialog-eyebrow">EMAIL SAVINGS UPDATE</p><h2 id="savings-email-title">{goal.name}</h2></div><button type="button" className="dialog-close" aria-label="Close" onClick={onClose}><X size={18} /></button></div>
+        <form className="savings-form" onSubmit={submit}>
+          <label>Recipient name<input value={recipientName} onChange={(event) => setRecipientName(event.target.value)} required /></label>
+          <label>Recipient email<input type="email" value={recipientEmail} onChange={(event) => setRecipientEmail(event.target.value)} required /></label>
+          {error && <p className="savings-error" role="alert">{error}</p>}
+          <div className="savings-form-actions"><button type="button" onClick={onClose}>Cancel</button><button type="submit">Email update</button></div>
+        </form>
+      </section>
+    </div>
+  )
 }

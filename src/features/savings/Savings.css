@@ -9,6 +9,7 @@
 .savings-card-heading,.savings-card-heading>div,.savings-card-meta,.contribution-row{display:flex;align-items:center}
 .savings-card-heading{justify-content:space-between}
 .savings-card-heading>div{gap:10px}
+.savings-card-actions{display:flex;gap:4px}
 .savings-card-heading h3,.savings-card-heading p{margin:0}
 .savings-card-heading p{margin-top:3px;color:#7b8986;font-size:12px}
 .savings-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:#eaf5f1;color:#168b73}
