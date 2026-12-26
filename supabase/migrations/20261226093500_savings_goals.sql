@@ -1,4 +1,4 @@
-create table public.savings_goals (
+create table if not exists public.savings_goals (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   target_cents integer not null check (target_cents > 0),
@@ -7,7 +7,7 @@ create table public.savings_goals (
   created_at timestamptz not null default now()
 );
 
-create table public.savings_goal_members (
+create table if not exists public.savings_goal_members (
   goal_id uuid not null references public.savings_goals(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
   added_by uuid not null references auth.users(id),
@@ -15,7 +15,7 @@ create table public.savings_goal_members (
   primary key (goal_id, user_id)
 );
 
-create table public.savings_contributions (
+create table if not exists public.savings_contributions (
   id uuid primary key default gen_random_uuid(),
   goal_id uuid not null references public.savings_goals(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -111,3 +111,21 @@ create policy "profiles_read_goal_participants" on public.profiles
         and public.is_savings_goal_member(member.goal_id)
     )
   );
+
+create index if not exists savings_goal_members_user_id_idx
+  on public.savings_goal_members(user_id);
+
+create index if not exists savings_contributions_goal_id_idx
+  on public.savings_contributions(goal_id);
+
+create index if not exists savings_contributions_user_id_idx
+  on public.savings_contributions(user_id);
+
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.savings_goals to authenticated;
+grant select, insert, delete on public.savings_goal_members to authenticated;
+grant select, insert, update, delete on public.savings_contributions to authenticated;
+grant execute on function public.list_approved_users() to authenticated;
+grant execute on function public.is_savings_goal_member(uuid) to authenticated;
+
+notify pgrst, 'reload schema';

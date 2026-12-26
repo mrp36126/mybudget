@@ -46,10 +46,11 @@ export async function listApprovedUsers(): Promise<ApprovedUser[]> {
 export async function loadSavingsGoals(): Promise<{ goals: SavingsGoal[]; members: SavingsMember[]; contributions: SavingsContribution[] }> {
   if (!supabase) throw new Error('Supabase is not configured.')
 
-  const [goalResult, memberResult, contributionResult] = await Promise.all([
+  const [goalResult, memberResult, contributionResult, approvedUsers] = await Promise.all([
     supabase.from('savings_goals').select('id,name,target_cents,target_date,owner_id,created_at'),
-    supabase.from('savings_goal_members').select('goal_id,user_id,profiles(display_name,email)').returns<Array<{ goal_id: string; user_id: string; profiles: { display_name: string; email: string } }>>(),
-    supabase.from('savings_contributions').select('id,goal_id,user_id,amount_cents,date,notes,profiles(display_name)').returns<Array<{ id: string; goal_id: string; user_id: string; amount_cents: number; date: string; notes: string; profiles: { display_name: string } }>>(),
+    supabase.from('savings_goal_members').select('goal_id,user_id'),
+    supabase.from('savings_contributions').select('id,goal_id,user_id,amount_cents,date,notes'),
+    listApprovedUsers(),
   ])
   if (goalResult.error) throw goalResult.error
   if (memberResult.error) throw memberResult.error
@@ -67,8 +68,8 @@ export async function loadSavingsGoals(): Promise<{ goals: SavingsGoal[]; member
     members: (memberResult.data ?? []).map((row) => ({
       goalId: row.goal_id,
       userId: row.user_id,
-      displayName: row.profiles.display_name,
-      email: row.profiles.email,
+      displayName: approvedUsers.find((user) => user.id === row.user_id)?.displayName || 'Member',
+      email: approvedUsers.find((user) => user.id === row.user_id)?.email || '',
     })),
     contributions: (contributionResult.data ?? []).map((row) => ({
       id: row.id,
@@ -77,7 +78,7 @@ export async function loadSavingsGoals(): Promise<{ goals: SavingsGoal[]; member
       amountCents: row.amount_cents,
       date: row.date,
       notes: row.notes,
-      displayName: row.profiles.display_name,
+      displayName: approvedUsers.find((user) => user.id === row.user_id)?.displayName || 'Member',
     })),
   }
 }

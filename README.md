@@ -119,4 +119,13 @@ Before using Savings, run the migration at:
 supabase/migrations/20261226093500_savings_goals.sql
 ```
 
+After running the migration, confirm that these endpoints are available in Supabase:
+
+- `public.savings_goals`
+- `public.savings_goal_members`
+- `public.savings_contributions`
+- RPC function `public.list_approved_users`
+
+If Supabase reports a 404 for the `/rest/v1/savings_goals` or `/rest/v1/rpc/list_approved_users` paths, the migration has not been applied successfully. Re-run the migration in the Supabase SQL editor, then reload the app. The Chrome `contentscript.js`/ObjectMultiplex messages are normally browser-extension warnings and are unrelated to the application or Supabase requests.
+
 Only approved users can be invited. A goal's creator may invite or remove members, while invited members can view the goal and add or delete their own contributions. Savings goals and contributions are private to their invited members.
