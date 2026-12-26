@@ -65,6 +65,19 @@ Historical rows are kept separately from current expenses. Do not put the same t
 4. Export the changed CSVs. Copy the downloads into `/data` only after reviewing them.
 5. To make a backup, choose **Full backup (JSON)** and export. To restore, choose **Restore**, select a MyBudget backup, and review the result. Restore never silently replaces records.
 
+## Vercel and deployment paths
+
+Vite uses `/` as the default production base path, so the application, PWA manifest, service worker registration, JavaScript, and CSS load correctly when deployed to a Vercel root domain such as `https://mybudget-ten-gamma.vercel.app/`.
+
+No `VITE_BASE_PATH` environment variable is required for Vercel. If a different deployment host requires a subdirectory, set `VITE_BASE_PATH` to that subdirectory with trailing slashes, for example:
+
+```powershell
+$env:VITE_BASE_PATH="/mybudget/"
+npm run build
+```
+
+The GitHub Pages workflow sets `VITE_BASE_PATH=/mybudget/` for its deployment. Vite will generate subdirectory asset URLs and PWA scope values for that environment, while normal Vercel builds and local development continue to use root `/` paths.
+
 ## Private GitHub workflow
 
 Keep the repository containing financial records **private**. The app does not contain a GitHub token and cannot write directly to GitHub from the browser.
