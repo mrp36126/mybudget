@@ -141,7 +141,7 @@ The **Money owed to me** workspace tab records balances owed to the signed-in us
 - Debt month
 - Paid or outstanding status
 
-Use **Send invoice** to open the person's email client with a pre-filled invoice for that debt. Use the status switch to mark the debt paid or unpaid.
+Use **Send invoice** to open the person's email client with a pre-filled invoice containing every outstanding captured item for that person. Items are grouped by person name and email address, with a combined outstanding total. Paid items are excluded. Use the status switch to mark individual debt items paid or unpaid.
 
 Before using this tab, run:
 

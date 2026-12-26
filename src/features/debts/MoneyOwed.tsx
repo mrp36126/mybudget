@@ -52,16 +52,27 @@ export function MoneyOwed() {
       setError(`Add an email address for ${debt.personName} before sending an invoice.`)
       return
     }
-    const monthLabel = format(parse(debt.month, 'yyyy-MM', new Date()), 'MMMM yyyy')
-    const subject = `Invoice: ${debt.description}`
+    const matchingDebts = debts.filter((item) =>
+      !item.paid
+      && item.personName.trim().toLowerCase() === debt.personName.trim().toLowerCase()
+      && item.personEmail.trim().toLowerCase()
+      === debt.personEmail.trim().toLowerCase()
+    )
+    const invoiceItems = matchingDebts.length ? matchingDebts : [debt]
+    const totalCents = invoiceItems.reduce((total, item) => total + item.amountCents, 0)
+    const subject = `Invoice: ${debt.personName} - ${money(totalCents)}`
+    const itemLines = invoiceItems.map((item) => {
+      const monthLabel = format(parse(item.month, 'yyyy-MM', new Date()), 'MMMM yyyy')
+      return `- ${item.description} (${monthLabel}): ${money(item.amountCents)}`
+    })
     const body = [
       `Hello ${debt.personName},`,
       '',
-      'This is a reminder of the following amount owed:',
+      'Please find the following outstanding items:',
       '',
-      `Description: ${debt.description}`,
-      `Debt month: ${monthLabel}`,
-      `Amount owed: ${money(debt.amountCents)}`,
+      ...itemLines,
+      '',
+      `Total amount owed: ${money(totalCents)}`,
       '',
       'Kind regards',
     ].join('\n')
