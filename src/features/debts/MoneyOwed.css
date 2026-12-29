@@ -35,7 +35,53 @@
 .owed-dialog{width:min(560px,calc(100vw - 32px))}
 .owed-payment-context{display:grid;gap:4px;padding:12px;border:1px solid #dce6e3;border-radius:8px;background:#f7faf9;color:#5f706c;font-size:12px}
 .owed-payment-context strong{color:#33484f;font-size:14px}
+.invoice-modal-backdrop{overflow:auto;padding:24px}
+.invoice-dialog{width:min(900px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto;border:1px solid #dfe7e5;border-radius:16px;background:#edf2f1;box-shadow:0 24px 70px rgba(25,48,44,.22)}
+.invoice-toolbar,.invoice-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;background:#fff}
+.invoice-toolbar h2{margin:2px 0 0;color:#263e39;font-size:17px}
+.invoice-sheet{width:min(760px,calc(100% - 44px));margin:22px auto;padding:42px;background:#fff;color:#394b47;box-shadow:0 8px 30px rgba(35,58,53,.11)}
+.invoice-header{display:flex;justify-content:space-between;gap:24px;padding-bottom:28px;border-bottom:2px solid #168b73}
+.invoice-brand{display:flex;align-items:center;gap:12px}
+.invoice-brand>span{display:grid;width:42px;height:42px;place-items:center;border-radius:11px;background:#168b73;color:#fff;font-size:14px;font-weight:800}
+.invoice-brand div{display:grid;gap:2px}
+.invoice-brand strong{font-size:17px}
+.invoice-brand small{color:#87948f}
+.invoice-title{text-align:right}
+.invoice-title h1{margin:0;color:#168b73;font-size:28px;letter-spacing:.08em}
+.invoice-title p{margin:5px 0 0;color:#73827e;font-size:11px}
+.invoice-meta{display:grid;grid-template-columns:1fr 1fr;gap:32px;padding:28px 0}
+.invoice-meta section{display:grid;gap:4px}
+.invoice-meta p{margin:0;color:#87948f;font-size:9px;font-weight:800;letter-spacing:.08em}
+.invoice-meta strong{color:#344a45;font-size:13px}
+.invoice-meta section:last-child{text-align:right}
+.invoice-status{display:inline-block;width:max-content;margin-left:auto;padding:5px 9px;border-radius:20px;background:#fff4df;color:#9a661f;font-size:10px}
+.invoice-table-wrap{overflow:hidden;border:1px solid #e1e8e6;border-radius:8px}
+.invoice-table{width:100%;border-collapse:collapse;font-size:11px}
+.invoice-table th{padding:11px 10px;background:#f3f7f6;color:#687975;text-align:left;font-size:9px;text-transform:uppercase;letter-spacing:.04em}
+.invoice-table td{padding:13px 10px;border-top:1px solid #edf1f0;vertical-align:top}
+.invoice-table th:not(:first-child),.invoice-table td:not(:first-child){text-align:right;white-space:nowrap}
+.invoice-payment-history{margin-top:26px;padding:18px;border:1px solid #e6ecea;border-radius:8px;background:#fafcfb}
+.invoice-payment-history h3{margin:0 0 12px;font-size:12px}
+.invoice-payment-history div{display:flex;justify-content:space-between;gap:18px;padding:7px 0;border-top:1px solid #edf1f0;font-size:10px}
+.invoice-payment-history p{margin:0;color:#87948f;font-size:10px}
+.invoice-total{display:flex;justify-content:flex-end;align-items:center;gap:24px;margin-top:24px;padding:18px 20px;border-radius:8px;background:#168b73;color:#fff}
+.invoice-total span{font-size:11px}
+.invoice-total strong{font-size:20px}
+.invoice-footer{margin-top:26px;padding-top:18px;border-top:1px solid #e4eae8;text-align:center;color:#73827e;font-size:10px}
+.invoice-footer p{margin:0 0 5px}
+.invoice-actions{justify-content:flex-end;border-top:1px solid #e5ecea}
+.invoice-actions .invoice-print-button{display:inline-flex;min-height:36px;align-items:center;gap:7px;border:1px solid #9fc7bc;border-radius:8px;padding:0 12px;background:#eef7f4;color:#126f5d;font-size:10px;font-weight:700;cursor:pointer}
+.invoice-actions .invoice-print-button:hover{background:#dcefeb}
 .money-owed-page .management-heading .management-primary-button{min-height:38px;border-radius:10px;padding:0 14px;background:#168b73;border-color:#168b73;box-shadow:0 4px 10px rgba(22,139,115,.18);font-weight:700}
 .money-owed-page .management-heading .management-primary-button:hover{background:#126f5d;border-color:#126f5d;box-shadow:0 6px 14px rgba(22,139,115,.23);transform:translateY(-1px)}
 @media(max-width:1100px){.owed-row{grid-template-columns:42px minmax(130px,1fr) minmax(150px,1fr) minmax(125px,auto)}.owed-actions{grid-column:2/-1}.owed-actions button:first-of-type{margin-left:auto}}
 @media(max-width:560px){.owed-summary{grid-template-columns:1fr 1fr}.owed-summary article:last-child{grid-column:1/-1}.owed-row{grid-template-columns:38px minmax(0,1fr) auto}.owed-description{grid-column:2/-1}.owed-balance{grid-column:3}.owed-actions{grid-column:1/-1}.owed-actions button:first-of-type{margin-left:0}.owed-actions button span{display:none}}
+@media(max-width:700px){.invoice-modal-backdrop{padding:10px}.invoice-dialog{width:calc(100vw - 20px);max-height:calc(100vh - 20px)}.invoice-sheet{width:calc(100% - 20px);margin:10px auto;padding:22px}.invoice-table{min-width:620px}.invoice-table-wrap{overflow:auto}.invoice-actions{flex-wrap:wrap}.invoice-actions>*{flex:1}}
+@media print{
+  body>*{visibility:hidden}
+  body .invoice-modal-backdrop,body .invoice-modal-backdrop *{visibility:visible}
+  body .invoice-modal-backdrop{position:absolute;inset:0;display:block;padding:0;background:#fff}
+  body .invoice-dialog{width:100%;max-height:none;overflow:visible;border:0;border-radius:0;background:#fff;box-shadow:none}
+  body .invoice-toolbar,body .invoice-actions{display:none}
+  body .invoice-sheet{width:100%;margin:0;padding:20mm;box-shadow:none}
+}

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { format, parse } from 'date-fns'
-import { Mail, Plus, Trash2, X } from 'lucide-react'
+import { FileChartColumnIncreasing, Mail, Plus, Trash2, X } from 'lucide-react'
 import { parseAmountCents } from '../../lib/csv'
 import { createDebt, createDebtPayment, deleteDebt, loadDebts, setDebtPaid, type DebtRecord } from '../../lib/debts'
 import './MoneyOwed.css'
@@ -13,6 +13,7 @@ export function MoneyOwed() {
   const [debts, setDebts] = useState<DebtRecord[]>([])
   const [formOpen, setFormOpen] = useState(false)
   const [paymentDebt, setPaymentDebt] = useState<DebtRecord | null>(null)
+  const [invoiceDebt, setInvoiceDebt] = useState<DebtRecord | null>(null)
   const [filter, setFilter] = useState<'all' | 'unpaid' | 'paid'>('all')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -50,11 +51,15 @@ export function MoneyOwed() {
     }
   }
 
-  function sendInvoice(debt: DebtRecord) {
+  function prepareInvoice(debt: DebtRecord) {
     if (!debt.personEmail.trim()) {
       setError(`Add an email address for ${debt.personName} before sending an invoice.`)
       return
     }
+    setInvoiceDebt(debt)
+  }
+
+  function sendInvoice(debt: DebtRecord) {
     const matchingDebts = debts.filter((item) =>
       debtOutstandingCents(item) > 0
       && item.personName.trim().toLowerCase() === debt.personName.trim().toLowerCase()
@@ -65,18 +70,9 @@ export function MoneyOwed() {
     const totalCents = invoiceItems.reduce((total, item) => total + debtOutstandingCents(item), 0)
     const invoiceNumber = `MB-${format(new Date(), 'yyyyMMdd')}-${debt.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`
     const subject = `Invoice ${invoiceNumber} - ${money(totalCents)}`
-    const itemLines = invoiceItems.map((item) => {
-      const monthLabel = format(parse(item.month, 'yyyy-MM', new Date()), 'MMMM yyyy')
-      const paymentLines = item.payments.length
-        ? item.payments.map((payment) => `  Payment ${format(new Date(payment.paidAt), 'dd MMM yyyy')} | ${money(payment.amountCents)}${payment.note ? ` | ${payment.note}` : ''}`)
-        : ['  No payments recorded']
-      return [
-        `${item.description} | ${monthLabel}`,
-        `  Initial amount: ${money(item.amountCents)}`,
-        ...paymentLines,
-        `  New outstanding balance: ${money(debtOutstandingCents(item))}`,
-      ].join('\r\n')
-    })
+    const itemLines = invoiceItems.map((item) =>
+      `${item.description} (${format(parse(item.month, 'yyyy-MM', new Date()), 'MMMM yyyy')}): ${money(debtOutstandingCents(item))} outstanding`
+    )
     const body = [
       'INVOICE',
       `Invoice number: ${invoiceNumber}`,
@@ -86,11 +82,10 @@ export function MoneyOwed() {
       debt.personName,
       debt.personEmail,
       '',
-      'ITEMS AND PAYMENT HISTORY',
-      '------------------------------------------------------------',
+      'OUTSTANDING ITEMS',
       ...itemLines,
-      '------------------------------------------------------------',
-      `TOTAL AMOUNT DUE:           ${money(totalCents)}`,
+      '',
+      `TOTAL AMOUNT DUE: ${money(totalCents)}`,
       '',
       'Please arrange payment at your earliest convenience.',
       '',
@@ -136,7 +131,7 @@ export function MoneyOwed() {
               </div>
               <div className="owed-actions">
                 <button type="button" onClick={() => setPaymentDebt(debt)} title="Record a payment"><Plus size={16} /><span>Record payment</span></button>
-                <button type="button" onClick={() => sendInvoice(debt)} title="Send email invoice"><Mail size={16} /><span>Send invoice</span></button>
+                <button type="button" onClick={() => prepareInvoice(debt)} title="Preview email invoice"><Mail size={16} /><span>Send invoice</span></button>
                 <button type="button" className="owed-delete" onClick={() => void remove(debt)} title="Delete debt" aria-label={`Delete debt from ${debt.personName}`}><Trash2 size={15} /></button>
               </div>
             </article>
@@ -146,12 +141,79 @@ export function MoneyOwed() {
 
       {formOpen && <DebtDialog onClose={() => setFormOpen(false)} onCreated={async () => { setFormOpen(false); await reload() }} />}
       {paymentDebt && <PaymentDialog debt={paymentDebt} onClose={() => setPaymentDebt(null)} onCreated={async () => { setPaymentDebt(null); await reload() }} />}
+      {invoiceDebt && <InvoiceDialog debts={debts} debt={invoiceDebt} onClose={() => setInvoiceDebt(null)} onEmail={() => sendInvoice(invoiceDebt)} />}
     </section>
   )
 }
 
 function debtOnly(debts: DebtRecord[]) {
   return debts.filter((debt) => !debt.paid)
+}
+
+function InvoiceDialog({ debts, debt, onClose, onEmail }: {
+  debts: DebtRecord[]
+  debt: DebtRecord
+  onClose: () => void
+  onEmail: () => void
+}) {
+  const matchingDebts = debts.filter((item) =>
+    debtOutstandingCents(item) > 0
+    && item.personName.trim().toLowerCase() === debt.personName.trim().toLowerCase()
+    && item.personEmail.trim().toLowerCase() === debt.personEmail.trim().toLowerCase()
+  )
+  const invoiceItems = matchingDebts.length ? matchingDebts : [debt]
+  const totalCents = invoiceItems.reduce((total, item) => total + debtOutstandingCents(item), 0)
+  const invoiceNumber = `MB-${format(new Date(), 'yyyyMMdd')}-${debt.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`
+
+  return (
+    <div className="management-modal-backdrop invoice-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <section className="invoice-dialog" role="dialog" aria-modal="true" aria-labelledby="invoice-preview-title">
+        <div className="invoice-toolbar">
+          <div><p className="dialog-eyebrow">INVOICE PREVIEW</p><h2 id="invoice-preview-title">Professional invoice</h2></div>
+          <button type="button" className="dialog-close" aria-label="Close invoice" onClick={onClose}><X size={18} /></button>
+        </div>
+        <div className="invoice-sheet">
+          <header className="invoice-header">
+            <div className="invoice-brand"><span>MB</span><div><strong>MyBudget</strong><small>Payment statement</small></div></div>
+            <div className="invoice-title"><h1>INVOICE</h1><p>{invoiceNumber}</p></div>
+          </header>
+          <div className="invoice-meta">
+            <section><p>BILL TO</p><strong>{debt.personName}</strong><span>{debt.personEmail}</span></section>
+            <section><p>ISSUE DATE</p><strong>{format(new Date(), 'dd MMMM yyyy')}</strong><p>STATUS</p><strong className="invoice-status">Payment due</strong></section>
+          </div>
+          <div className="invoice-table-wrap">
+            <table className="invoice-table">
+              <thead><tr><th>Description</th><th>Period</th><th>Initial amount</th><th>Payments</th><th>Outstanding</th></tr></thead>
+              <tbody>
+                {invoiceItems.map((item) => (
+                  <tr key={item.id}>
+                    <td><strong>{item.description}</strong></td>
+                    <td>{format(parse(item.month, 'yyyy-MM', new Date()), 'MMM yyyy')}</td>
+                    <td>{money(item.amountCents)}</td>
+                    <td>{money(debtPaidCents(item))}</td>
+                    <td><strong>{money(debtOutstandingCents(item))}</strong></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="invoice-payment-history">
+            <h3>Payment history</h3>
+            {invoiceItems.some((item) => item.payments.length) ? invoiceItems.flatMap((item) => item.payments.map((payment) => (
+              <div key={payment.id}><span>{item.description} · {format(new Date(payment.paidAt), 'dd MMM yyyy')}{payment.note ? ` · ${payment.note}` : ''}</span><strong>{money(payment.amountCents)}</strong></div>
+            ))) : <p>No payments have been recorded.</p>}
+          </div>
+          <div className="invoice-total"><span>Total amount due</span><strong>{money(totalCents)}</strong></div>
+          <footer className="invoice-footer"><p>Please arrange payment at your earliest convenience.</p><strong>Thank you.</strong></footer>
+        </div>
+        <div className="invoice-actions">
+          <button type="button" className="management-secondary-button" onClick={onClose}>Close</button>
+          <button type="button" className="invoice-print-button" onClick={() => window.print()}><FileChartColumnIncreasing size={16} />Print / Save PDF</button>
+          <button type="button" className="management-primary-button" onClick={onEmail}><Mail size={16} />Email invoice</button>
+        </div>
+      </section>
+    </div>
+  )
 }
 
 function DebtDialog({ onClose, onCreated }: { onClose: () => void; onCreated: () => Promise<void> }) {
