@@ -9,7 +9,7 @@
 .owed-empty{display:grid;place-items:center;gap:10px;min-height:220px;border:1px dashed #cedbd8;border-radius:12px;background:#fff;color:#87948f;text-align:center}
 .owed-empty button{border:0;border-radius:8px;padding:9px 12px;background:#168b73;color:#fff;font-weight:750}
 .owed-list{overflow:hidden;border:1px solid #e8edef;border-radius:8px;background:#fff}
-.owed-row{display:grid;grid-template-columns:42px minmax(130px,1fr) minmax(150px,1fr) 110px 180px;align-items:center;gap:12px;min-height:68px;padding:8px 12px;border-bottom:1px solid #edf1f1}
+.owed-row{display:grid;grid-template-columns:42px minmax(150px,1fr) minmax(180px,1.15fr) minmax(145px,auto) minmax(290px,auto);align-items:center;gap:12px;min-height:72px;padding:10px 14px;border-bottom:1px solid #edf1f1}
 .owed-row:last-child{border-bottom:0}
 .owed-row-paid{background:#f8faf9}
 .owed-person,.owed-description{display:grid;gap:3px;min-width:0}
@@ -19,9 +19,13 @@
 .owed-balance{display:grid;justify-items:end;gap:3px}
 .owed-balance small{color:#87948f;font-size:9px}
 .owed-row-paid .owed-amount{text-decoration:line-through;color:#89979b}
-.owed-actions{display:flex;justify-content:flex-end;align-items:center;gap:6px}
-.owed-actions button{display:flex;align-items:center;gap:6px;border:1px solid #dce6e3;border-radius:7px;padding:8px;background:#fff;color:#536b66;cursor:pointer}
-.owed-actions .owed-delete{width:32px;height:32px;justify-content:center;border:0;color:#9a6868}
+.owed-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px}
+.owed-actions button{display:inline-flex;min-height:34px;align-items:center;justify-content:center;gap:6px;border:1px solid #d8e4e1;border-radius:9px;padding:7px 10px;background:#fff;color:#4f6964;cursor:pointer;font-size:10px;font-weight:650;box-shadow:0 1px 2px rgba(31,64,57,.05);white-space:nowrap;transition:border-color .15s ease,background .15s ease,box-shadow .15s ease,transform .15s ease}
+.owed-actions button:hover{border-color:#9fc7bc;background:#f2f8f6;box-shadow:0 3px 8px rgba(31,64,57,.09);transform:translateY(-1px)}
+.owed-actions button:first-of-type{border-color:#168b73;background:#168b73;color:#fff}
+.owed-actions button:first-of-type:hover{border-color:#126f5d;background:#126f5d}
+.owed-actions .owed-delete{width:34px;min-width:34px;padding:0;border-color:transparent;background:transparent;color:#9a6868;box-shadow:none}
+.owed-actions .owed-delete:hover{border-color:#efdada;background:#fff5f5}
 .owed-paid-control{position:relative;display:grid;width:32px;height:32px}
 .owed-paid-control input{position:absolute;opacity:0}
 .owed-paid-control span{display:grid;width:30px;height:30px;place-items:center;border:1px solid #cad8d4;border-radius:50%;cursor:pointer}
@@ -31,5 +35,7 @@
 .owed-dialog{width:min(560px,calc(100vw - 32px))}
 .owed-payment-context{display:grid;gap:4px;padding:12px;border:1px solid #dce6e3;border-radius:8px;background:#f7faf9;color:#5f706c;font-size:12px}
 .owed-payment-context strong{color:#33484f;font-size:14px}
-@media(max-width:900px){.owed-row{grid-template-columns:42px minmax(100px,1fr) minmax(120px,1fr) 100px}.owed-actions{grid-column:2/-1}.owed-actions button:first-child{margin-left:auto}}
-@media(max-width:560px){.owed-summary{grid-template-columns:1fr 1fr}.owed-summary article:last-child{grid-column:1/-1}.owed-row{grid-template-columns:38px minmax(0,1fr) auto}.owed-description{grid-column:2/-1}.owed-amount{grid-column:3}.owed-actions{grid-column:1/-1}.owed-actions button:first-child{margin-left:0}.owed-actions button:first-child span{display:none}}
+.money-owed-page .management-heading .management-primary-button{min-height:38px;border-radius:10px;padding:0 14px;background:#168b73;border-color:#168b73;box-shadow:0 4px 10px rgba(22,139,115,.18);font-weight:700}
+.money-owed-page .management-heading .management-primary-button:hover{background:#126f5d;border-color:#126f5d;box-shadow:0 6px 14px rgba(22,139,115,.23);transform:translateY(-1px)}
+@media(max-width:1100px){.owed-row{grid-template-columns:42px minmax(130px,1fr) minmax(150px,1fr) minmax(125px,auto)}.owed-actions{grid-column:2/-1}.owed-actions button:first-of-type{margin-left:auto}}
+@media(max-width:560px){.owed-summary{grid-template-columns:1fr 1fr}.owed-summary article:last-child{grid-column:1/-1}.owed-row{grid-template-columns:38px minmax(0,1fr) auto}.owed-description{grid-column:2/-1}.owed-balance{grid-column:3}.owed-actions{grid-column:1/-1}.owed-actions button:first-of-type{margin-left:0}.owed-actions button span{display:none}}
