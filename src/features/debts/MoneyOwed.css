@@ -78,10 +78,17 @@
 @media(max-width:560px){.owed-summary{grid-template-columns:1fr 1fr}.owed-summary article:last-child{grid-column:1/-1}.owed-row{grid-template-columns:38px minmax(0,1fr) auto}.owed-description{grid-column:2/-1}.owed-balance{grid-column:3}.owed-actions{grid-column:1/-1}.owed-actions button:first-of-type{margin-left:0}.owed-actions button span{display:none}}
 @media(max-width:700px){.invoice-modal-backdrop{padding:10px}.invoice-dialog{width:calc(100vw - 20px);max-height:calc(100vh - 20px)}.invoice-sheet{width:calc(100% - 20px);margin:10px auto;padding:22px}.invoice-table{min-width:620px}.invoice-table-wrap{overflow:auto}.invoice-actions{flex-wrap:wrap}.invoice-actions>*{flex:1}}
 @media print{
-  body>*{visibility:hidden}
-  body .invoice-modal-backdrop,body .invoice-modal-backdrop *{visibility:visible}
-  body .invoice-modal-backdrop{position:absolute;inset:0;display:block;padding:0;background:#fff}
-  body .invoice-dialog{width:100%;max-height:none;overflow:visible;border:0;border-radius:0;background:#fff;box-shadow:none}
-  body .invoice-toolbar,body .invoice-actions{display:none}
-  body .invoice-sheet{width:100%;margin:0;padding:20mm;box-shadow:none}
+  @page{size:A4;margin:10mm}
+  html,body,#root{width:100%!important;height:auto!important;min-height:0!important;margin:0!important;overflow:visible!important;background:#fff!important}
+  body #root,body #root *{visibility:hidden!important}
+  body #root>.app-shell,body #root>.app-shell .main-area{height:auto!important;min-height:0!important;margin:0!important;overflow:visible!important}
+  body .invoice-modal-backdrop{position:static!important;display:block!important;width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important;padding:0!important;background:#fff!important}
+  body .invoice-modal-backdrop,body .invoice-modal-backdrop *{visibility:visible!important}
+  body .invoice-dialog{position:static!important;width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important;border:0!important;border-radius:0!important;background:#fff!important;box-shadow:none!important}
+  body .invoice-toolbar,body .invoice-actions{display:none!important}
+  body .invoice-sheet{width:100%!important;max-width:none!important;margin:0!important;padding:8mm!important;box-shadow:none!important}
+  body .invoice-table-wrap{overflow:visible!important}
+  body .invoice-table tr,body .invoice-payment-history,body .invoice-total,body .invoice-footer{break-inside:avoid}
+  body .invoice-table th,body .invoice-table td{padding:8px!important}
+  body .invoice-payment-history{margin-top:18px!important}
 }
