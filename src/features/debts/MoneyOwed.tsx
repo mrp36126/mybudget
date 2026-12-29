@@ -165,6 +165,61 @@ function InvoiceDialog({ debts, debt, onClose, onEmail }: {
   const totalCents = invoiceItems.reduce((total, item) => total + debtOutstandingCents(item), 0)
   const invoiceNumber = `MB-${format(new Date(), 'yyyyMMdd')}-${debt.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`
 
+  function printInvoice() {
+    const printWindow = window.open('', '_blank', 'width=900,height=1100')
+    if (!printWindow) {
+      window.print()
+      return
+    }
+    const escapeHtml = (value: string) => value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;')
+    const rows = invoiceItems.map((item) => `
+      <tr>
+        <td><strong>${escapeHtml(item.description)}</strong></td>
+        <td>${escapeHtml(format(parse(item.month, 'yyyy-MM', new Date()), 'MMM yyyy'))}</td>
+        <td>${escapeHtml(money(item.amountCents))}</td>
+        <td>${escapeHtml(money(debtPaidCents(item)))}</td>
+        <td><strong>${escapeHtml(money(debtOutstandingCents(item)))}</strong></td>
+      </tr>`).join('')
+    const paymentRows = invoiceItems.flatMap((item) => item.payments.map((payment) => `
+      <div class="payment-row">
+        <span>${escapeHtml(item.description)} · ${escapeHtml(format(new Date(payment.paidAt), 'dd MMM yyyy'))}${payment.note ? ` · ${escapeHtml(payment.note)}` : ''}</span>
+        <strong>${escapeHtml(money(payment.amountCents))}</strong>
+      </div>`)).join('')
+
+    printWindow.document.write(`<!doctype html>
+      <html><head><meta charset="utf-8"><title>Invoice ${escapeHtml(invoiceNumber)}</title>
+      <style>
+        *{box-sizing:border-box} @page{size:A4;margin:12mm}
+        html,body{margin:0;padding:0;background:#fff;color:#334942;font-family:Arial,sans-serif}
+        body{padding:8mm}.sheet{max-width:190mm;margin:0 auto}
+        .header{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:8mm;border-bottom:2px solid #168b73}
+        .brand{display:flex;gap:12px;align-items:center}.mark{display:grid;width:42px;height:42px;place-items:center;border-radius:10px;background:#168b73;color:#fff;font-weight:700}
+        .brand strong{display:block;font-size:17px}.brand small{display:block;margin-top:3px;color:#7b8b86}
+        .title{text-align:right}.title h1{margin:0;color:#168b73;font-size:28px;letter-spacing:.08em}.title p{margin:5px 0 0;color:#73827e}
+        .meta{display:flex;justify-content:space-between;gap:24px;padding:8mm 0}.meta p{margin:0 0 4px;color:#7b8b86;font-size:9px;font-weight:700;letter-spacing:.06em}.meta strong{display:block;font-size:13px}.meta div:last-child{text-align:right}
+        table{width:100%;border-collapse:collapse;border:1px solid #dfe7e5;font-size:10px}th{padding:10px;background:#f3f7f6;color:#687975;text-align:left;font-size:8px;text-transform:uppercase}td{padding:11px;border-top:1px solid #edf1f0;vertical-align:top}th:not(:first-child),td:not(:first-child){text-align:right;white-space:nowrap}
+        .history{margin-top:7mm;padding:5mm;border:1px solid #dfe7e5;border-radius:6px;background:#fafcfb}.history h3{margin:0 0 4mm;font-size:12px}.payment-row{display:flex;justify-content:space-between;gap:16px;padding:3mm 0;border-top:1px solid #edf1f0;font-size:10px}.history p{margin:0;color:#7b8b86;font-size:10px}
+        .total{display:flex;justify-content:flex-end;gap:24px;align-items:center;margin-top:7mm;padding:5mm;background:#168b73;color:#fff;border-radius:6px}.total strong{font-size:20px}
+        footer{margin-top:7mm;padding-top:5mm;border-top:1px solid #dfe7e5;text-align:center;color:#73827e;font-size:10px}footer p{margin:0 0 4px}
+        @media print{html,body{width:210mm;height:auto}.sheet{break-inside:auto}tr,.history,.total,footer{break-inside:avoid}}
+      </style></head><body><main class="sheet">
+        <header class="header"><div class="brand"><span class="mark">MB</span><div><strong>MyBudget</strong><small>Payment statement</small></div></div><div class="title"><h1>INVOICE</h1><p>${escapeHtml(invoiceNumber)}</p></div></header>
+        <section class="meta"><div><p>BILL TO</p><strong>${escapeHtml(debt.personName)}</strong><span>${escapeHtml(debt.personEmail)}</span></div><div><p>ISSUE DATE</p><strong>${escapeHtml(format(new Date(), 'dd MMMM yyyy'))}</strong><p>STATUS</p><strong>Payment due</strong></div></section>
+        <table><thead><tr><th>Description</th><th>Period</th><th>Initial amount</th><th>Payments</th><th>Outstanding</th></tr></thead><tbody>${rows}</tbody></table>
+        <section class="history"><h3>Payment history</h3>${paymentRows || '<p>No payments have been recorded.</p>'}</section>
+        <section class="total"><span>Total amount due</span><strong>${escapeHtml(money(totalCents))}</strong></section>
+        <footer><p>Please arrange payment at your earliest convenience.</p><strong>Thank you.</strong></footer>
+      </main></body></html>`)
+    printWindow.document.close()
+    printWindow.focus()
+    window.setTimeout(() => printWindow.print(), 250)
+  }
+
   return (
     <div className="management-modal-backdrop invoice-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
       <section className="invoice-dialog" role="dialog" aria-modal="true" aria-labelledby="invoice-preview-title">
@@ -208,7 +263,7 @@ function InvoiceDialog({ debts, debt, onClose, onEmail }: {
         </div>
         <div className="invoice-actions">
           <button type="button" className="management-secondary-button" onClick={onClose}>Close</button>
-          <button type="button" className="invoice-print-button" onClick={() => window.print()}><FileChartColumnIncreasing size={16} />Print / Save PDF</button>
+          <button type="button" className="invoice-print-button" onClick={printInvoice}><FileChartColumnIncreasing size={16} />Print / Save PDF</button>
           <button type="button" className="management-primary-button" onClick={onEmail}><Mail size={16} />Email invoice</button>
         </div>
       </section>
