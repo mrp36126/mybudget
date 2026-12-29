@@ -16,6 +16,8 @@
 .owed-person small,.owed-description small{color:#87948f}
 .owed-person strong,.owed-description strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .owed-amount{text-align:right;font-variant-numeric:tabular-nums}
+.owed-balance{display:grid;justify-items:end;gap:3px}
+.owed-balance small{color:#87948f;font-size:9px}
 .owed-row-paid .owed-amount{text-decoration:line-through;color:#89979b}
 .owed-actions{display:flex;justify-content:flex-end;align-items:center;gap:6px}
 .owed-actions button{display:flex;align-items:center;gap:6px;border:1px solid #dce6e3;border-radius:7px;padding:8px;background:#fff;color:#536b66;cursor:pointer}
@@ -27,5 +29,7 @@
 .owed-paid-control input:checked+span{border-color:#168b73;background:#168b73}
 .owed-paid-control input:checked+span i{border-color:#fff}
 .owed-dialog{width:min(560px,calc(100vw - 32px))}
+.owed-payment-context{display:grid;gap:4px;padding:12px;border:1px solid #dce6e3;border-radius:8px;background:#f7faf9;color:#5f706c;font-size:12px}
+.owed-payment-context strong{color:#33484f;font-size:14px}
 @media(max-width:900px){.owed-row{grid-template-columns:42px minmax(100px,1fr) minmax(120px,1fr) 100px}.owed-actions{grid-column:2/-1}.owed-actions button:first-child{margin-left:auto}}
 @media(max-width:560px){.owed-summary{grid-template-columns:1fr 1fr}.owed-summary article:last-child{grid-column:1/-1}.owed-row{grid-template-columns:38px minmax(0,1fr) auto}.owed-description{grid-column:2/-1}.owed-amount{grid-column:3}.owed-actions{grid-column:1/-1}.owed-actions button:first-child{margin-left:0}.owed-actions button:first-child span{display:none}}

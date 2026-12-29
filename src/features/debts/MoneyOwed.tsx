@@ -2,14 +2,17 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { format, parse } from 'date-fns'
 import { Mail, Plus, Trash2, X } from 'lucide-react'
 import { parseAmountCents } from '../../lib/csv'
-import { createDebt, deleteDebt, loadDebts, setDebtPaid, type DebtRecord } from '../../lib/debts'
+import { createDebt, createDebtPayment, deleteDebt, loadDebts, setDebtPaid, type DebtRecord } from '../../lib/debts'
 import './MoneyOwed.css'
 
 const money = (cents: number) => `R ${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(cents / 100)}`
+const debtPaidCents = (debt: DebtRecord) => debt.payments.reduce((total, payment) => total + payment.amountCents, 0)
+const debtOutstandingCents = (debt: DebtRecord) => Math.max(debt.amountCents - debtPaidCents(debt), 0)
 
 export function MoneyOwed() {
   const [debts, setDebts] = useState<DebtRecord[]>([])
   const [formOpen, setFormOpen] = useState(false)
+  const [paymentDebt, setPaymentDebt] = useState<DebtRecord | null>(null)
   const [filter, setFilter] = useState<'all' | 'unpaid' | 'paid'>('all')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -23,8 +26,8 @@ export function MoneyOwed() {
   }, [])
 
   const visibleDebts = debts.filter((debt) => filter === 'all' || (filter === 'paid' ? debt.paid : !debt.paid))
-  const unpaidCents = debts.filter((debt) => !debt.paid).reduce((total, debt) => total + debt.amountCents, 0)
-  const paidCents = debts.filter((debt) => debt.paid).reduce((total, debt) => total + debt.amountCents, 0)
+  const unpaidCents = debts.reduce((total, debt) => total + debtOutstandingCents(debt), 0)
+  const paidCents = debts.reduce((total, debt) => total + debtPaidCents(debt), 0)
 
   async function togglePaid(debt: DebtRecord) {
     setError('')
@@ -53,18 +56,26 @@ export function MoneyOwed() {
       return
     }
     const matchingDebts = debts.filter((item) =>
-      !item.paid
+      debtOutstandingCents(item) > 0
       && item.personName.trim().toLowerCase() === debt.personName.trim().toLowerCase()
       && item.personEmail.trim().toLowerCase()
       === debt.personEmail.trim().toLowerCase()
     )
     const invoiceItems = matchingDebts.length ? matchingDebts : [debt]
-    const totalCents = invoiceItems.reduce((total, item) => total + item.amountCents, 0)
+    const totalCents = invoiceItems.reduce((total, item) => total + debtOutstandingCents(item), 0)
     const invoiceNumber = `MB-${format(new Date(), 'yyyyMMdd')}-${debt.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`
     const subject = `Invoice ${invoiceNumber} - ${money(totalCents)}`
     const itemLines = invoiceItems.map((item) => {
       const monthLabel = format(parse(item.month, 'yyyy-MM', new Date()), 'MMMM yyyy')
-      return `${item.description} | ${monthLabel} | ${money(item.amountCents)}`
+      const paymentLines = item.payments.length
+        ? item.payments.map((payment) => `  Payment ${format(new Date(payment.paidAt), 'dd MMM yyyy')} | ${money(payment.amountCents)}${payment.note ? ` | ${payment.note}` : ''}`)
+        : ['  No payments recorded']
+      return [
+        `${item.description} | ${monthLabel}`,
+        `  Initial amount: ${money(item.amountCents)}`,
+        ...paymentLines,
+        `  New outstanding balance: ${money(debtOutstandingCents(item))}`,
+      ].join('\r\n')
     })
     const body = [
       'INVOICE',
@@ -75,7 +86,7 @@ export function MoneyOwed() {
       debt.personName,
       debt.personEmail,
       '',
-      'ITEM                         PERIOD             AMOUNT',
+      'ITEMS AND PAYMENT HISTORY',
       '------------------------------------------------------------',
       ...itemLines,
       '------------------------------------------------------------',
@@ -119,8 +130,12 @@ export function MoneyOwed() {
               </label>
               <div className="owed-person"><strong>{debt.personName}</strong><small>{debt.personEmail || 'No email captured'}</small></div>
               <div className="owed-description"><strong>{debt.description}</strong><small>{format(parse(debt.month, 'yyyy-MM', new Date()), 'MMMM yyyy')}</small></div>
-              <strong className="owed-amount">{money(debt.amountCents)}</strong>
+              <div className="owed-balance">
+                <strong className="owed-amount">{money(debtOutstandingCents(debt))}</strong>
+                <small>{debt.payments.length} payment{debt.payments.length === 1 ? '' : 's'} · {money(debtPaidCents(debt))} paid</small>
+              </div>
               <div className="owed-actions">
+                <button type="button" onClick={() => setPaymentDebt(debt)} title="Record a payment"><Plus size={16} /><span>Record payment</span></button>
                 <button type="button" onClick={() => sendInvoice(debt)} title="Send email invoice"><Mail size={16} /><span>Send invoice</span></button>
                 <button type="button" className="owed-delete" onClick={() => void remove(debt)} title="Delete debt" aria-label={`Delete debt from ${debt.personName}`}><Trash2 size={15} /></button>
               </div>
@@ -130,6 +145,7 @@ export function MoneyOwed() {
       )}
 
       {formOpen && <DebtDialog onClose={() => setFormOpen(false)} onCreated={async () => { setFormOpen(false); await reload() }} />}
+      {paymentDebt && <PaymentDialog debt={paymentDebt} onClose={() => setPaymentDebt(null)} onCreated={async () => { setPaymentDebt(null); await reload() }} />}
     </section>
   )
 }
@@ -178,6 +194,60 @@ function DebtDialog({ onClose, onCreated }: { onClose: () => void; onCreated: ()
           <label className="form-wide">Description<textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} required /></label>
           {error && <p className="form-error" role="alert">{error}</p>}
           <div className="dialog-actions"><button type="button" className="management-secondary-button" onClick={onClose}>Cancel</button><button type="submit" className="management-primary-button" disabled={busy}>{busy ? 'Saving...' : 'Add debt'}</button></div>
+        </form>
+      </section>
+    </div>
+  )
+}
+
+function PaymentDialog({ debt, onClose, onCreated }: { debt: DebtRecord; onClose: () => void; onCreated: () => Promise<void> }) {
+  const [amount, setAmount] = useState('')
+  const [paidAt, setPaidAt] = useState(format(new Date(), 'yyyy-MM-dd'))
+  const [note, setNote] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const outstandingCents = debtOutstandingCents(debt)
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    const amountCents = parseAmountCents(amount)
+    if (amountCents === null || amountCents <= 0 || amountCents > outstandingCents) {
+      setError(`Enter an amount between ${money(1)} and ${money(outstandingCents)}.`)
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      await createDebtPayment({
+        debtId: debt.id,
+        amountCents,
+        paidAt: new Date(`${paidAt}T12:00:00`).toISOString(),
+        note: note.trim(),
+      })
+      if (amountCents === outstandingCents) await setDebtPaid(debt.id, true)
+      await onCreated()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The payment could not be saved.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="management-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <section className="management-dialog owed-dialog" role="dialog" aria-modal="true" aria-labelledby="payment-form-title">
+        <div className="dialog-heading"><div><p className="dialog-eyebrow">PAYMENT RECEIVED</p><h2 id="payment-form-title">Record a payment</h2></div><button type="button" className="dialog-close" aria-label="Close" onClick={onClose}><X size={18} /></button></div>
+        <div className="owed-payment-context">
+          <strong>{debt.personName}</strong>
+          <span>{debt.description}</span>
+          <span>Outstanding: {money(outstandingCents)}</span>
+        </div>
+        <form className="management-form" onSubmit={submit}>
+          <label>Payment amount (ZAR)<input inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="100.00" required /></label>
+          <label>Payment date<input type="date" value={paidAt} onChange={(event) => setPaidAt(event.target.value)} required /></label>
+          <label className="form-wide">Note <small>(optional)</small><input value={note} onChange={(event) => setNote(event.target.value)} placeholder="Bank transfer, cash, etc." /></label>
+          {error && <p className="form-error" role="alert">{error}</p>}
+          <div className="dialog-actions"><button type="button" className="management-secondary-button" onClick={onClose}>Cancel</button><button type="submit" className="management-primary-button" disabled={busy}>{busy ? 'Saving...' : 'Record payment'}</button></div>
         </form>
       </section>
     </div>
