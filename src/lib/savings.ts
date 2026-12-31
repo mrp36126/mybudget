@@ -114,6 +114,18 @@ export async function addSavingsContribution(goalId: string, amountCents: number
   if (error) throw error
 }
 
+export async function addSavingsGoalMember(goalId: string, userId: string) {
+  if (!supabase) throw new Error('Supabase is not configured.')
+  const { data: session } = await supabase.auth.getSession()
+  const ownerId = session.session?.user.id
+  if (!ownerId) throw new Error('Your session has expired. Sign in again.')
+
+  const { error } = await supabase
+    .from('savings_goal_members')
+    .insert({ goal_id: goalId, user_id: userId, added_by: ownerId })
+  if (error) throw error
+}
+
 export async function deleteSavingsContribution(contributionId: string) {
   if (!supabase) throw new Error('Supabase is not configured.')
   const { error } = await supabase

@@ -31,6 +31,7 @@
 .savings-form{display:grid;gap:14px}
 .savings-form label{display:grid;gap:6px;font-size:14px;font-weight:700}
 .savings-form input{box-sizing:border-box;width:100%;border:1px solid #cbd8d5;border-radius:8px;padding:10px 12px}
+.savings-form select{box-sizing:border-box;width:100%;border:1px solid #cbd8d5;border-radius:8px;padding:10px 12px;background:#fff}
 .savings-form fieldset{border:1px solid #dfe7e5;border-radius:10px;padding:10px}
 .savings-form legend{font-size:13px;font-weight:800}
 .savings-member-option{display:flex!important;grid-template-columns:auto 1fr;align-items:center;gap:9px;padding:7px}

@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { format } from 'date-fns'
-import { Mail, PiggyBank, Plus, Trash2, Users, X } from 'lucide-react'
+import { Mail, PiggyBank, Plus, Trash2, UserPlus, Users, X } from 'lucide-react'
 import {
   addSavingsContribution,
+  addSavingsGoalMember,
   createSavingsGoal,
   deleteSavingsContribution,
   deleteSavingsGoal,
@@ -28,6 +29,7 @@ export function Savings() {
   const [goalOpen, setGoalOpen] = useState(false)
   const [contributionGoalId, setContributionGoalId] = useState<string | null>(null)
   const [emailGoalId, setEmailGoalId] = useState<string | null>(null)
+  const [memberGoalId, setMemberGoalId] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -67,7 +69,7 @@ export function Savings() {
             const goalMembers = members.filter((item) => item.goalId === goal.id)
             return (
               <article className="savings-card" key={goal.id}>
-                <div className="savings-card-heading"><div><span className="savings-icon"><PiggyBank size={19} /></span><div><h3>{goal.name}</h3>{goal.targetDate && <p>Target {format(new Date(`${goal.targetDate}T00:00:00`), 'dd MMM yyyy')}</p>}</div></div><div className="savings-card-actions"><button type="button" className="icon-button" aria-label={`Email savings update for ${goal.name}`} onClick={() => setEmailGoalId(goal.id)}><Mail size={18} /></button><button type="button" className="icon-button" aria-label={`Add contribution to ${goal.name}`} onClick={() => setContributionGoalId(goal.id)}><Plus size={18} /></button>{goal.ownerId === currentUserId && <button type="button" className="icon-button savings-delete-button" disabled={busy} aria-label={`Delete savings goal ${goal.name}`} title="Delete savings goal" onClick={() => void removeGoal(goal.id, goal.name)}><Trash2 size={18} /></button>}</div></div>
+                <div className="savings-card-heading"><div><span className="savings-icon"><PiggyBank size={19} /></span><div><h3>{goal.name}</h3>{goal.targetDate && <p>Target {format(new Date(`${goal.targetDate}T00:00:00`), 'dd MMM yyyy')}</p>}</div></div><div className="savings-card-actions"><button type="button" className="icon-button" aria-label={`Email savings update for ${goal.name}`} onClick={() => setEmailGoalId(goal.id)}><Mail size={18} /></button><button type="button" className="icon-button" aria-label={`Add contribution to ${goal.name}`} onClick={() => setContributionGoalId(goal.id)}><Plus size={18} /></button>{goal.ownerId === currentUserId && <button type="button" className="icon-button" disabled={busy} aria-label={`Add member to ${goal.name}`} title="Add member" onClick={() => setMemberGoalId(goal.id)}><UserPlus size={18} /></button>}{goal.ownerId === currentUserId && <button type="button" className="icon-button savings-delete-button" disabled={busy} aria-label={`Delete savings goal ${goal.name}`} title="Delete savings goal" onClick={() => void removeGoal(goal.id, goal.name)}><Trash2 size={18} /></button>}</div></div>
                 <div className="savings-total"><strong>{money(savedCents)}</strong><span>of {money(goal.targetCents)}</span></div>
                 <div className="savings-progress"><span style={{ width: `${percentage}%` }} /></div>
                 <div className="savings-card-meta"><span>{percentage.toFixed(0)}% saved</span><span><Users size={14} />{goalMembers.length} member{goalMembers.length === 1 ? '' : 's'}</span></div>
@@ -87,6 +89,7 @@ export function Savings() {
       )}
       {goalOpen && <GoalDialog users={approvedUsers} onClose={() => setGoalOpen(false)} onCreated={async () => { setGoalOpen(false); await reload() }} />}
       {contributionGoalId && <ContributionDialog goal={goals.find((goal) => goal.id === contributionGoalId)!} onClose={() => setContributionGoalId(null)} onAdded={async () => { setContributionGoalId(null); await reload() }} />}
+      {memberGoalId && <AddMemberDialog goal={goals.find((goal) => goal.id === memberGoalId)!} users={approvedUsers} members={members.filter((member) => member.goalId === memberGoalId)} onClose={() => setMemberGoalId(null)} onAdded={async () => { setMemberGoalId(null); await reload() }} />}
       {emailGoalId && <SavingsEmailDialog goal={goals.find((goal) => goal.id === emailGoalId)!} contributions={contributions.filter((item) => item.goalId === emailGoalId)} onClose={() => setEmailGoalId(null)} />}
     </section>
   )
@@ -118,6 +121,56 @@ export function Savings() {
       setBusy(false)
     }
   }
+}
+
+function AddMemberDialog({
+  goal,
+  users,
+  members,
+  onClose,
+  onAdded,
+}: {
+  goal: SavingsGoal
+  users: ApprovedUser[]
+  members: SavingsMember[]
+  onClose: () => void
+  onAdded: () => Promise<void>
+}) {
+  const [userId, setUserId] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const availableUsers = users.filter((user) => !members.some((member) => member.userId === user.id))
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    if (!userId) {
+      setError('Select an approved user.')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      await addSavingsGoalMember(goal.id, userId)
+      await onAdded()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The member could not be added.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="management-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <section className="management-dialog savings-dialog" role="dialog" aria-modal="true" aria-labelledby="add-savings-member-title">
+        <div className="dialog-heading"><div><p className="dialog-eyebrow">ADD SAVINGS MEMBER</p><h2 id="add-savings-member-title">{goal.name}</h2></div><button type="button" className="dialog-close" aria-label="Close" onClick={onClose}><X size={18} /></button></div>
+        <form className="savings-form" onSubmit={submit}>
+          {availableUsers.length === 0 ? <p>No other approved users are available to add.</p> : <label>Approved user<select value={userId} onChange={(event) => setUserId(event.target.value)} required><option value="">Select a user</option>{availableUsers.map((user) => <option value={user.id} key={user.id}>{user.displayName} ({user.email})</option>)}</select></label>}
+          {error && <p className="savings-error" role="alert">{error}</p>}
+          <div className="savings-form-actions"><button type="button" onClick={onClose}>Cancel</button><button type="submit" disabled={busy || availableUsers.length === 0}>{busy ? 'Adding...' : 'Add member'}</button></div>
+        </form>
+      </section>
+    </div>
+  )
 }
 
 function GoalDialog({ users, onClose, onCreated }: { users: ApprovedUser[]; onClose: () => void; onCreated: () => Promise<void> }) {
