@@ -122,3 +122,12 @@ export async function deleteSavingsContribution(contributionId: string) {
     .eq('id', contributionId)
   if (error) throw error
 }
+
+export async function deleteSavingsGoal(goalId: string) {
+  if (!supabase) throw new Error('Supabase is not configured.')
+  const { error } = await supabase
+    .from('savings_goals')
+    .delete()
+    .eq('id', goalId)
+  if (error) throw error
+}

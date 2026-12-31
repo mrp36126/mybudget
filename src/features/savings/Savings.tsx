@@ -5,6 +5,7 @@ import {
   addSavingsContribution,
   createSavingsGoal,
   deleteSavingsContribution,
+  deleteSavingsGoal,
   listApprovedUsers,
   loadSavingsGoals,
   type ApprovedUser,
@@ -12,6 +13,7 @@ import {
   type SavingsGoal,
   type SavingsMember,
 } from '../../lib/savings'
+import { getSession } from '../../lib/auth'
 import { parseAmountCents } from '../../lib/csv'
 import './Savings.css'
 
@@ -22,6 +24,7 @@ export function Savings() {
   const [members, setMembers] = useState<SavingsMember[]>([])
   const [contributions, setContributions] = useState<SavingsContribution[]>([])
   const [approvedUsers, setApprovedUsers] = useState<ApprovedUser[]>([])
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null)
   const [goalOpen, setGoalOpen] = useState(false)
   const [contributionGoalId, setContributionGoalId] = useState<string | null>(null)
   const [emailGoalId, setEmailGoalId] = useState<string | null>(null)
@@ -37,8 +40,11 @@ export function Savings() {
   }
 
   useEffect(() => {
-    void Promise.all([reload(), listApprovedUsers()])
-      .then(([, users]) => setApprovedUsers(users))
+    void Promise.all([reload(), listApprovedUsers(), getSession()])
+      .then(([, users, session]) => {
+        setApprovedUsers(users)
+        setCurrentUserId(session?.user.id ?? null)
+      })
       .catch((cause) => setError(cause instanceof Error ? cause.message : 'Savings could not be loaded.'))
       .finally(() => setLoading(false))
   }, [])
@@ -61,7 +67,7 @@ export function Savings() {
             const goalMembers = members.filter((item) => item.goalId === goal.id)
             return (
               <article className="savings-card" key={goal.id}>
-                <div className="savings-card-heading"><div><span className="savings-icon"><PiggyBank size={19} /></span><div><h3>{goal.name}</h3>{goal.targetDate && <p>Target {format(new Date(`${goal.targetDate}T00:00:00`), 'dd MMM yyyy')}</p>}</div></div><div className="savings-card-actions"><button type="button" className="icon-button" aria-label={`Email savings update for ${goal.name}`} onClick={() => setEmailGoalId(goal.id)}><Mail size={18} /></button><button type="button" className="icon-button" aria-label={`Add contribution to ${goal.name}`} onClick={() => setContributionGoalId(goal.id)}><Plus size={18} /></button></div></div>
+                <div className="savings-card-heading"><div><span className="savings-icon"><PiggyBank size={19} /></span><div><h3>{goal.name}</h3>{goal.targetDate && <p>Target {format(new Date(`${goal.targetDate}T00:00:00`), 'dd MMM yyyy')}</p>}</div></div><div className="savings-card-actions"><button type="button" className="icon-button" aria-label={`Email savings update for ${goal.name}`} onClick={() => setEmailGoalId(goal.id)}><Mail size={18} /></button><button type="button" className="icon-button" aria-label={`Add contribution to ${goal.name}`} onClick={() => setContributionGoalId(goal.id)}><Plus size={18} /></button>{goal.ownerId === currentUserId && <button type="button" className="icon-button savings-delete-button" disabled={busy} aria-label={`Delete savings goal ${goal.name}`} title="Delete savings goal" onClick={() => void removeGoal(goal.id, goal.name)}><Trash2 size={18} /></button>}</div></div>
                 <div className="savings-total"><strong>{money(savedCents)}</strong><span>of {money(goal.targetCents)}</span></div>
                 <div className="savings-progress"><span style={{ width: `${percentage}%` }} /></div>
                 <div className="savings-card-meta"><span>{percentage.toFixed(0)}% saved</span><span><Users size={14} />{goalMembers.length} member{goalMembers.length === 1 ? '' : 's'}</span></div>
@@ -94,6 +100,20 @@ export function Savings() {
       await reload()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'The contribution could not be deleted.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function removeGoal(goalId: string, goalName: string) {
+    if (!window.confirm(`Delete "${goalName}"? This also deletes all of its contributions.`)) return
+    setBusy(true)
+    setError('')
+    try {
+      await deleteSavingsGoal(goalId)
+      await reload()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The savings goal could not be deleted.')
     } finally {
       setBusy(false)
     }
