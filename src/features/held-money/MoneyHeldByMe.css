@@ -1,0 +1,40 @@
+.held-money-page{display:grid;gap:18px}
+.held-money-error{margin:0;color:#a43d3d}
+.held-money-empty{display:grid;place-items:center;gap:8px;min-height:280px;border:1px dashed #cedbd8;border-radius:14px;background:#fff;text-align:center}
+.held-money-empty>span{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:#eaf5f1;color:#168b73}
+.held-money-empty h3,.held-money-empty p{margin:0}
+.held-money-empty button{margin-top:8px;border:0;border-radius:8px;padding:10px 14px;background:#168b73;color:#fff;font-weight:800}
+.held-money-summary{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border:1px solid #dce9e5;border-radius:12px;background:#edf7f4}
+.held-money-summary strong{font-size:24px;color:#168b73}
+.held-money-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.held-money-card{border:1px solid #e2e8e6;border-radius:14px;padding:18px;background:#fff}
+.held-money-card-heading,.held-money-card-heading>div,.held-money-meta,.held-money-actions,.held-money-history div{display:flex;align-items:center}
+.held-money-card-heading{justify-content:space-between}
+.held-money-card-heading>div{gap:10px}
+.held-money-card-heading h3,.held-money-card-heading p{margin:0}
+.held-money-card-heading p{margin-top:3px;color:#7b8986;font-size:13px}
+.held-money-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:#eaf5f1;color:#168b73}
+.held-money-delete{color:#9a6868}
+.held-money-balance{display:grid;margin:22px 0 16px}
+.held-money-balance small,.held-money-meta small{color:#7b8986}
+.held-money-balance strong{font-size:30px}
+.held-money-meta{justify-content:space-between;gap:12px;padding:12px;border-radius:10px;background:#f7f9f8}
+.held-money-meta span{display:grid;gap:3px}
+.held-money-actions{gap:8px;margin-top:14px}
+.held-money-actions button,.held-money-form-actions button{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #d6e0de;border-radius:8px;padding:9px 12px;background:#fff;font-weight:700}
+.held-money-actions button:first-child,.held-money-form-actions button[type=submit],.held-money-form-actions button:last-child{border-color:#168b73;background:#168b73;color:#fff}
+.held-money-history{display:grid;margin-top:16px;border-top:1px solid #edf1f0}
+.held-money-history h4{margin:12px 0 4px}
+.held-money-history p{margin:8px 0;color:#87948f}
+.held-money-history div{justify-content:space-between;padding:9px 0;border-bottom:1px solid #edf1f0}
+.held-money-history div span{display:grid}
+.held-money-history small{color:#7b8986}
+.held-money-dialog{width:min(560px,calc(100vw - 32px))}
+.held-money-form{display:grid;gap:14px}
+.held-money-form label{display:grid;gap:6px;font-size:14px;font-weight:700}
+.held-money-form input{box-sizing:border-box;width:100%;border:1px solid #cbd8d5;border-radius:8px;padding:10px 12px}
+.held-money-form small{color:#7b8986;font-weight:400}
+.held-money-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.held-money-form-actions{display:flex;justify-content:flex-end;gap:8px}
+.held-money-available{margin:0;padding:10px;border-radius:8px;background:#f2f6f5}
+@media(max-width:900px){.held-money-grid{grid-template-columns:1fr}.held-money-form-grid{grid-template-columns:1fr}}

@@ -54,6 +54,7 @@ import { loadBudgetData } from './lib/storage'
 import { isExpenseInPaymentCycle } from './lib/paymentCycle'
 import { Savings } from './features/savings/Savings'
 import { MoneyOwed } from './features/debts/MoneyOwed'
+import { MoneyHeldByMe } from './features/held-money/MoneyHeldByMe'
 import './Dashboard.css'
 
 const amountFormat = new Intl.NumberFormat('en-US', {
@@ -68,7 +69,7 @@ const sum = (items: readonly { amountCents: number }[]) =>
 function Dashboard() {
   const [month, setMonth] = useState(() => startOfMonth(new Date()))
   const [menuOpen, setMenuOpen] = useState(false)
-  const [activeView, setActiveView] = useState<'dashboard' | 'checklist' | 'savings' | 'owed' | 'rewards' | 'reports'>('dashboard')
+  const [activeView, setActiveView] = useState<'dashboard' | 'checklist' | 'savings' | 'owed' | 'held' | 'rewards' | 'reports'>('dashboard')
   const [budgetData, setBudgetData] = useState<BudgetData>(emptyBudgetData)
   const [storageReady, setStorageReady] = useState(false)
 
@@ -190,6 +191,7 @@ function Dashboard() {
           <button className={`nav-item${activeView === 'checklist' ? ' nav-item-active' : ''}`} aria-current={activeView === 'checklist' ? 'page' : undefined} onClick={() => { setActiveView('checklist'); setMenuOpen(false) }}><Bell size={18} /><span>To pay this month</span></button>
           <button className={`nav-item${activeView === 'savings' ? ' nav-item-active' : ''}`} aria-current={activeView === 'savings' ? 'page' : undefined} onClick={() => { setActiveView('savings'); setMenuOpen(false) }}><PiggyBank size={18} /><span>Savings</span></button>
           <button className={`nav-item${activeView === 'owed' ? ' nav-item-active' : ''}`} aria-current={activeView === 'owed' ? 'page' : undefined} onClick={() => { setActiveView('owed'); setMenuOpen(false) }}><CreditCard size={18} /><span>Money owed to me</span></button>
+          <button className={`nav-item${activeView === 'held' ? ' nav-item-active' : ''}`} aria-current={activeView === 'held' ? 'page' : undefined} onClick={() => { setActiveView('held'); setMenuOpen(false) }}><WalletCards size={18} /><span>Money held by me</span></button>
           <button className={`nav-item${activeView === 'rewards' ? ' nav-item-active' : ''}`} aria-current={activeView === 'rewards' ? 'page' : undefined} onClick={() => { setActiveView('rewards'); setMenuOpen(false) }}><Gift size={18} /><span>Rewards</span></button>
           <button className={`nav-item${activeView === 'reports' ? ' nav-item-active' : ''}`} aria-current={activeView === 'reports' ? 'page' : undefined} onClick={() => { setActiveView('reports'); setMenuOpen(false) }}><FileChartColumnIncreasing size={18} /><span>History</span></button>
         </nav>
@@ -208,7 +210,7 @@ function Dashboard() {
       <main className="main-area">
         <header className="topbar">
           <button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setMenuOpen(true)}><Menu size={21} /></button>
-          <div className="breadcrumb"><span>Workspace</span><span>/</span><strong>{activeView === 'dashboard' ? 'Dashboard' : activeView === 'checklist' ? 'To pay this month' : activeView === 'savings' ? 'Savings' : activeView === 'owed' ? 'Money owed to me' : activeView === 'rewards' ? 'Rewards' : 'History'}</strong></div>
+          <div className="breadcrumb"><span>Workspace</span><span>/</span><strong>{activeView === 'dashboard' ? 'Dashboard' : activeView === 'checklist' ? 'To pay this month' : activeView === 'savings' ? 'Savings' : activeView === 'owed' ? 'Money owed to me' : activeView === 'held' ? 'Money held by me' : activeView === 'rewards' ? 'Rewards' : 'History'}</strong></div>
           <div className="topbar-actions">
             <span className="offline-indicator"><i className="offline-dot" />Available offline</span>
             <button className="icon-button notification-button" aria-label="Payment reminders" title="Payment reminders">
@@ -222,8 +224,8 @@ function Dashboard() {
           <section className="page-heading">
             <div>
               <p className="eyebrow">YOUR MONEY, CLEARLY</p>
-              <h1>{activeView === 'dashboard' ? 'Dashboard' : activeView === 'checklist' ? 'To pay this month' : activeView === 'savings' ? 'Savings' : activeView === 'owed' ? 'Money owed to me' : activeView === 'rewards' ? 'Rewards' : 'History'}</h1>
-              <p className="page-subtitle">{activeView === 'dashboard' ? 'A thoughtful view of your expenses and upcoming payments.' : activeView === 'checklist' ? 'Your 20th and following 1st grouped as one payment month.' : activeView === 'savings' ? 'Track shared goals and contributions towards them.' : activeView === 'owed' ? 'Capture balances, send invoices, and mark debts as paid.' : activeView === 'rewards' ? 'Track grocery, fuel, and Clicks rewards for each 16th-to-15th period.' : 'Compare historical spending and export filtered reports.'}</p>
+              <h1>{activeView === 'dashboard' ? 'Dashboard' : activeView === 'checklist' ? 'To pay this month' : activeView === 'savings' ? 'Savings' : activeView === 'owed' ? 'Money owed to me' : activeView === 'held' ? 'Money held by me' : activeView === 'rewards' ? 'Rewards' : 'History'}</h1>
+              <p className="page-subtitle">{activeView === 'dashboard' ? 'A thoughtful view of your expenses and upcoming payments.' : activeView === 'checklist' ? 'Your 20th and following 1st grouped as one payment month.' : activeView === 'savings' ? 'Track shared goals and contributions towards them.' : activeView === 'owed' ? 'Capture balances, send invoices, and mark debts as paid.' : activeView === 'held' ? 'Track money you hold and the monthly payments made from it.' : activeView === 'rewards' ? 'Track grocery, fuel, and Clicks rewards for each 16th-to-15th period.' : 'Compare historical spending and export filtered reports.'}</p>
             </div>
             <div className="heading-actions">
               <CsvWorkspace onImported={reloadData} />
@@ -351,6 +353,8 @@ function Dashboard() {
               ? <Savings />
             : activeView === 'owed'
               ? <MoneyOwed />
+            : activeView === 'held'
+              ? <MoneyHeldByMe />
             : activeView === 'rewards'
               ? <Rewards selectedMonth={month} demoMode={usingDemo} />
               : <ReportCenter expenses={expensesForPaymentHistory} payments={paymentsForManagement} categories={sourceCategories.map((item) => item.name)} selectedMonth={month} />}

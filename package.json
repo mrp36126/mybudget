@@ -17,6 +17,7 @@
     "@supabase/supabase-js": "^2.121.0",
     "date-fns": "^4.4.0",
     "idb": "^8.0.4",
+    "jspdf": "^4.2.1",
     "lucide-react": "^1.94.0",
     "papaparse": "^5.7.2",
     "react": "^19.3.1",
