@@ -1,4 +1,32 @@
 .savings-page{display:grid;gap:18px}
+.savings-page .management-heading{align-items:center}
+.savings-page .management-heading .management-primary-button{
+  min-height:42px;
+  gap:8px;
+  padding:0 17px;
+  border:0;
+  border-radius:11px;
+  background:linear-gradient(135deg,#168b73,#20a486);
+  box-shadow:0 7px 18px rgba(22,139,115,.22);
+  font-size:13px;
+  font-weight:750;
+  letter-spacing:.01em;
+  transition:box-shadow .18s ease,transform .18s ease,filter .18s ease;
+}
+.savings-page .management-heading .management-primary-button svg{
+  width:17px;
+  height:17px;
+  stroke-width:2.4;
+}
+.savings-page .management-heading .management-primary-button:hover:not(:disabled){
+  filter:brightness(.98);
+  box-shadow:0 10px 22px rgba(22,139,115,.28);
+  transform:translateY(-2px);
+}
+.savings-page .management-heading .management-primary-button:active:not(:disabled){
+  box-shadow:0 4px 10px rgba(22,139,115,.20);
+  transform:translateY(0);
+}
 .savings-error{margin:0;color:#a43d3d}
 .savings-empty{display:grid;place-items:center;gap:8px;min-height:280px;border:1px dashed #cedbd8;border-radius:14px;background:#fff;text-align:center}
 .savings-empty>span{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:#eaf5f1;color:#168b73}
