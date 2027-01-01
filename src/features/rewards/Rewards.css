@@ -13,7 +13,7 @@
 .reward-card-heading > div { display: grid; gap: 5px; }
 .reward-card-heading span { color: #718289; font-size: 11px; font-weight: 650; }
 .reward-card-heading strong { color: #35484d; font-size: 14px; font-variant-numeric: tabular-nums; }
-.reward-badge { display: grid; width: 38px; height: 38px; place-items: center; color: #fff; background: #1b7865; border-radius: 50%; font-size: 10px !important; }
+.reward-badge { display: grid; width: 38px; height: 38px; place-items: center; color: #fff !important; background: #1b7865; border-radius: 50%; font-size: 10px !important; }
 .reward-progress { height: 9px; overflow: hidden; background: #edf2f1; border-radius: 20px; }
 .reward-progress span { display: block; height: 100%; background: #56a58a; border-radius: 20px; transition: width .25s ease; }
 .reward-card-values { display: flex; justify-content: space-between; gap: 10px; }
