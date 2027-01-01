@@ -1,18 +1,21 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { format } from 'date-fns'
-import { Mail, PiggyBank, Plus, Trash2, UserPlus, Users, X } from 'lucide-react'
+import { CreditCard, Mail, PiggyBank, Plus, Trash2, UserPlus, Users, X } from 'lucide-react'
 import {
   addSavingsContribution,
   addSavingsGoalMember,
+  addSavingsGoalPayment,
   createSavingsGoal,
   deleteSavingsContribution,
   deleteSavingsGoal,
+  deleteSavingsGoalPayment,
   listApprovedUsers,
   loadSavingsGoals,
   type ApprovedUser,
   type SavingsContribution,
   type SavingsGoal,
   type SavingsMember,
+  type SavingsGoalPayment,
 } from '../../lib/savings'
 import { getSession } from '../../lib/auth'
 import { parseAmountCents } from '../../lib/csv'
@@ -24,10 +27,12 @@ export function Savings() {
   const [goals, setGoals] = useState<SavingsGoal[]>([])
   const [members, setMembers] = useState<SavingsMember[]>([])
   const [contributions, setContributions] = useState<SavingsContribution[]>([])
+  const [goalPayments, setGoalPayments] = useState<SavingsGoalPayment[]>([])
   const [approvedUsers, setApprovedUsers] = useState<ApprovedUser[]>([])
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
   const [goalOpen, setGoalOpen] = useState(false)
   const [contributionGoalId, setContributionGoalId] = useState<string | null>(null)
+  const [paymentGoalId, setPaymentGoalId] = useState<string | null>(null)
   const [emailGoalId, setEmailGoalId] = useState<string | null>(null)
   const [memberGoalId, setMemberGoalId] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -39,16 +44,24 @@ export function Savings() {
     setGoals(data.goals)
     setMembers(data.members)
     setContributions(data.contributions)
+    setGoalPayments(data.payments)
   }
 
   useEffect(() => {
-    void Promise.all([reload(), listApprovedUsers(), getSession()])
-      .then(([, users, session]) => {
+    let active = true
+    void Promise.all([loadSavingsGoals(), listApprovedUsers(), getSession()])
+      .then(([data, users, session]) => {
+        if (!active) return
+        setGoals(data.goals)
+        setMembers(data.members)
+        setContributions(data.contributions)
+        setGoalPayments(data.payments)
         setApprovedUsers(users)
         setCurrentUserId(session?.user.id ?? null)
       })
-      .catch((cause) => setError(cause instanceof Error ? cause.message : 'Savings could not be loaded.'))
-      .finally(() => setLoading(false))
+      .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : 'Savings could not be loaded.') })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
   }, [])
 
   return (
@@ -64,15 +77,23 @@ export function Savings() {
         <div className="savings-grid">
           {goals.map((goal) => {
             const goalContributions = contributions.filter((item) => item.goalId === goal.id)
-            const savedCents = goalContributions.reduce((total, item) => total + item.amountCents, 0)
+            const savedCents = goal.initialSavedCents + goalContributions.reduce((total, item) => total + item.amountCents, 0)
+            const goalPaymentsForCard = goalPayments.filter((item) => item.goalId === goal.id)
+            const paidCents = goalPaymentsForCard.reduce((total, item) => total + item.amountCents, 0)
             const percentage = goal.targetCents ? Math.min(savedCents / goal.targetCents * 100, 100) : 0
             const goalMembers = members.filter((item) => item.goalId === goal.id)
             return (
               <article className="savings-card" key={goal.id}>
-                <div className="savings-card-heading"><div><span className="savings-icon"><PiggyBank size={19} /></span><div><h3>{goal.name}</h3>{goal.targetDate && <p>Target {format(new Date(`${goal.targetDate}T00:00:00`), 'dd MMM yyyy')}</p>}</div></div><div className="savings-card-actions"><button type="button" className="icon-button" aria-label={`Email savings update for ${goal.name}`} onClick={() => setEmailGoalId(goal.id)}><Mail size={18} /></button><button type="button" className="icon-button" aria-label={`Add contribution to ${goal.name}`} onClick={() => setContributionGoalId(goal.id)}><Plus size={18} /></button>{goal.ownerId === currentUserId && <button type="button" className="icon-button" disabled={busy} aria-label={`Add member to ${goal.name}`} title="Add member" onClick={() => setMemberGoalId(goal.id)}><UserPlus size={18} /></button>}{goal.ownerId === currentUserId && <button type="button" className="icon-button savings-delete-button" disabled={busy} aria-label={`Delete savings goal ${goal.name}`} title="Delete savings goal" onClick={() => void removeGoal(goal.id, goal.name)}><Trash2 size={18} /></button>}</div></div>
+                <div className="savings-card-heading"><div><span className="savings-icon"><PiggyBank size={19} /></span><div><h3>{goal.name}</h3>{goal.targetDate && <p>Target {format(new Date(`${goal.targetDate}T00:00:00`), 'dd MMM yyyy')}</p>}</div></div><div className="savings-card-actions"><button type="button" className="icon-button" aria-label={`Email savings update for ${goal.name}`} onClick={() => setEmailGoalId(goal.id)}><Mail size={18} /></button><button type="button" className="icon-button" aria-label={`Add contribution to ${goal.name}`} onClick={() => setContributionGoalId(goal.id)}><Plus size={18} /></button><button type="button" className="icon-button" aria-label={`Record payment for ${goal.name}`} onClick={() => setPaymentGoalId(goal.id)}><CreditCard size={18} /></button>{goal.ownerId === currentUserId && <button type="button" className="icon-button" disabled={busy} aria-label={`Add member to ${goal.name}`} title="Add member" onClick={() => setMemberGoalId(goal.id)}><UserPlus size={18} /></button>}{goal.ownerId === currentUserId && <button type="button" className="icon-button savings-delete-button" disabled={busy} aria-label={`Delete savings goal ${goal.name}`} title="Delete savings goal" onClick={() => void removeGoal(goal.id, goal.name)}><Trash2 size={18} /></button>}</div></div>
                 <div className="savings-total"><strong>{money(savedCents)}</strong><span>of {money(goal.targetCents)}</span></div>
                 <div className="savings-progress"><span style={{ width: `${percentage}%` }} /></div>
                 <div className="savings-card-meta"><span>{percentage.toFixed(0)}% saved</span><span><Users size={14} />{goalMembers.length} member{goalMembers.length === 1 ? '' : 's'}</span></div>
+                <div className="savings-accounting">
+                  <span><small>Already saved</small><strong>{money(goal.initialSavedCents)}</strong></span>
+                  <span><small>Paid for trip</small><strong>{money(paidCents)}</strong></span>
+                  <span><small>Available balance</small><strong>{money(Math.max(savedCents - paidCents, 0))}</strong></span>
+                </div>
+                {goalPaymentsForCard.length > 0 && <div className="savings-payment-list">{goalPaymentsForCard.map((payment) => <div key={payment.id}><span><strong>{payment.description}</strong><small>{format(new Date(`${payment.date}T00:00:00`), 'dd MMM yyyy')}</small></span><strong>- {money(payment.amountCents)}</strong><button type="button" disabled={busy} aria-label={`Delete ${payment.description} payment`} onClick={() => void removeGoalPayment(payment.id)}><Trash2 size={15} /></button></div>)}</div>}
                 <div className="contribution-list">
                   {goalContributions.length === 0 ? <p className="contribution-empty">No contributions recorded.</p> : [...goalContributions].sort((a, b) => b.date.localeCompare(a.date)).map((contribution) => (
                     <div className="contribution-row" key={contribution.id}>
@@ -89,8 +110,9 @@ export function Savings() {
       )}
       {goalOpen && <GoalDialog users={approvedUsers} onClose={() => setGoalOpen(false)} onCreated={async () => { setGoalOpen(false); await reload() }} />}
       {contributionGoalId && <ContributionDialog goal={goals.find((goal) => goal.id === contributionGoalId)!} onClose={() => setContributionGoalId(null)} onAdded={async () => { setContributionGoalId(null); await reload() }} />}
+      {paymentGoalId && <GoalPaymentDialog goal={goals.find((goal) => goal.id === paymentGoalId)!} onClose={() => setPaymentGoalId(null)} onAdded={async () => { setPaymentGoalId(null); await reload() }} />}
       {memberGoalId && <AddMemberDialog goal={goals.find((goal) => goal.id === memberGoalId)!} users={approvedUsers} members={members.filter((member) => member.goalId === memberGoalId)} onClose={() => setMemberGoalId(null)} onAdded={async () => { setMemberGoalId(null); await reload() }} />}
-      {emailGoalId && <SavingsEmailDialog goal={goals.find((goal) => goal.id === emailGoalId)!} contributions={contributions.filter((item) => item.goalId === emailGoalId)} onClose={() => setEmailGoalId(null)} />}
+      {emailGoalId && <SavingsEmailDialog goal={goals.find((goal) => goal.id === emailGoalId)!} contributions={contributions.filter((item) => item.goalId === emailGoalId)} payments={goalPayments.filter((item) => item.goalId === emailGoalId)} onClose={() => setEmailGoalId(null)} />}
     </section>
   )
 
@@ -103,6 +125,20 @@ export function Savings() {
       await reload()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'The contribution could not be deleted.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function removeGoalPayment(paymentId: string) {
+    if (!window.confirm('Delete this recorded savings payment?')) return
+    setBusy(true)
+    setError('')
+    try {
+      await deleteSavingsGoalPayment(paymentId)
+      await reload()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The payment could not be deleted.')
     } finally {
       setBusy(false)
     }
@@ -176,6 +212,7 @@ function AddMemberDialog({
 function GoalDialog({ users, onClose, onCreated }: { users: ApprovedUser[]; onClose: () => void; onCreated: () => Promise<void> }) {
   const [name, setName] = useState('')
   const [target, setTarget] = useState('')
+  const [saved, setSaved] = useState('0')
   const [targetDate, setTargetDate] = useState('')
   const [memberIds, setMemberIds] = useState<string[]>([])
   const [error, setError] = useState('')
@@ -184,14 +221,15 @@ function GoalDialog({ users, onClose, onCreated }: { users: ApprovedUser[]; onCl
   async function submit(event: FormEvent) {
     event.preventDefault()
     const targetCents = parseAmountCents(target)
-    if (!name.trim() || targetCents === null) {
-      setError('Enter a name and target amount greater than zero.')
+    const initialSavedCents = parseAmountCents(saved)
+    if (!name.trim() || targetCents === null || initialSavedCents === null) {
+      setError('Enter a name, target amount, and saved-to-date amount.')
       return
     }
     setBusy(true)
     setError('')
     try {
-      await createSavingsGoal(name.trim(), targetCents, targetDate || null, memberIds)
+      await createSavingsGoal(name.trim(), targetCents, initialSavedCents, targetDate || null, memberIds)
       await onCreated()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'The goal could not be created.')
@@ -200,7 +238,36 @@ function GoalDialog({ users, onClose, onCreated }: { users: ApprovedUser[]; onCl
     }
   }
 
-  return <div className="management-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><section className="management-dialog savings-dialog" role="dialog" aria-modal="true"><div className="dialog-heading"><div><p className="dialog-eyebrow">NEW SAVINGS GOAL</p><h2>What are you saving for?</h2></div><button className="dialog-close" type="button" aria-label="Close" onClick={onClose}><X size={18} /></button></div><form className="savings-form" onSubmit={submit}><label>Goal name<input value={name} onChange={(event) => setName(event.target.value)} placeholder="Holiday" required /></label><label>Target amount<input value={target} onChange={(event) => setTarget(event.target.value)} placeholder="30000.00" inputMode="decimal" required /></label><label>Target date <small>(optional)</small><input type="date" value={targetDate} onChange={(event) => setTargetDate(event.target.value)} /></label><fieldset><legend>Invite approved users</legend>{users.length === 0 ? <p>No approved users are available yet.</p> : users.map((user) => <label className="savings-member-option" key={user.id}><input type="checkbox" checked={memberIds.includes(user.id)} onChange={(event) => setMemberIds((current) => event.target.checked ? [...current, user.id] : current.filter((id) => id !== user.id))} /><span><strong>{user.displayName}</strong><small>{user.email}</small></span></label>)}</fieldset>{error && <p className="savings-error">{error}</p>}<div className="savings-form-actions"><button type="button" onClick={onClose}>Cancel</button><button type="submit" disabled={busy}>{busy ? 'Creating...' : 'Create goal'}</button></div></form></section></div>
+  return <div className="management-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><section className="management-dialog savings-dialog" role="dialog" aria-modal="true"><div className="dialog-heading"><div><p className="dialog-eyebrow">NEW SAVINGS GOAL</p><h2>What are you saving for?</h2></div><button className="dialog-close" type="button" aria-label="Close" onClick={onClose}><X size={18} /></button></div><form className="savings-form" onSubmit={submit}><label>Goal name<input value={name} onChange={(event) => setName(event.target.value)} placeholder="Holiday" required /></label><label>Target amount<input value={target} onChange={(event) => setTarget(event.target.value)} placeholder="20000.00" inputMode="decimal" required /></label><label>Already saved to date<input value={saved} onChange={(event) => setSaved(event.target.value)} placeholder="0.00" inputMode="decimal" required /></label><label>Target date <small>(optional)</small><input type="date" value={targetDate} onChange={(event) => setTargetDate(event.target.value)} /></label><fieldset><legend>Invite approved users</legend>{users.length === 0 ? <p>No approved users are available yet.</p> : users.map((user) => <label className="savings-member-option" key={user.id}><input type="checkbox" checked={memberIds.includes(user.id)} onChange={(event) => setMemberIds((current) => event.target.checked ? [...current, user.id] : current.filter((id) => id !== user.id))} /><span><strong>{user.displayName}</strong><small>{user.email}</small></span></label>)}</fieldset>{error && <p className="savings-error">{error}</p>}<div className="savings-form-actions"><button type="button" onClick={onClose}>Cancel</button><button type="submit" disabled={busy}>{busy ? 'Creating...' : 'Create goal'}</button></div></form></section></div>
+}
+
+function GoalPaymentDialog({ goal, onClose, onAdded }: { goal: SavingsGoal; onClose: () => void; onAdded: () => Promise<void> }) {
+  const [amount, setAmount] = useState('')
+  const [description, setDescription] = useState('Accommodation')
+  const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'))
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    const amountCents = parseAmountCents(amount)
+    if (amountCents === null || !description.trim()) {
+      setError('Enter a payment amount and description.')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      await addSavingsGoalPayment(goal.id, amountCents, description.trim(), date)
+      await onAdded()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The payment could not be saved.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <div className="management-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><section className="management-dialog savings-dialog" role="dialog" aria-modal="true"><div className="dialog-heading"><div><p className="dialog-eyebrow">RECORD SAVINGS PAYMENT</p><h2>{goal.name}</h2></div><button className="dialog-close" type="button" aria-label="Close" onClick={onClose}><X size={18} /></button></div><form className="savings-form" onSubmit={submit}><label>Amount paid<input value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="1000.00" inputMode="decimal" required /></label><label>What was paid for?<input value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Accommodation deposit" required /></label><label>Payment date<input type="date" value={date} onChange={(event) => setDate(event.target.value)} required /></label>{error && <p className="savings-error">{error}</p>}<div className="savings-form-actions"><button type="button" onClick={onClose}>Cancel</button><button type="submit" disabled={busy}>{busy ? 'Saving...' : 'Record payment'}</button></div></form></section></div>
 }
 
 function ContributionDialog({ goal, onClose, onAdded }: { goal: SavingsGoal; onClose: () => void; onAdded: () => Promise<void> }) {
@@ -235,10 +302,12 @@ function ContributionDialog({ goal, onClose, onAdded }: { goal: SavingsGoal; onC
 function SavingsEmailDialog({
   goal,
   contributions,
+  payments,
   onClose,
 }: {
   goal: SavingsGoal
   contributions: SavingsContribution[]
+  payments: SavingsGoalPayment[]
   onClose: () => void
 }) {
   const [recipientName, setRecipientName] = useState('')
@@ -268,7 +337,8 @@ function SavingsEmailDialog({
     }
 
     const sortedMonths = [...monthlyBreakdown.keys()].sort((left, right) => right.localeCompare(left))
-    const savedCents = contributions.reduce((total, item) => total + item.amountCents, 0)
+    const savedCents = goal.initialSavedCents + contributions.reduce((total, item) => total + item.amountCents, 0)
+    const paidCents = payments.reduce((total, item) => total + item.amountCents, 0)
     const monthlyLines = sortedMonths.length
       ? sortedMonths.map((month) => {
         const monthDate = new Date(`${month}-01T00:00:00`)
@@ -291,6 +361,9 @@ function SavingsEmailDialog({
       '',
       `Goal: ${goal.name}`,
       `Target: ${money(goal.targetCents)}`,
+      `Already saved: ${money(goal.initialSavedCents)}`,
+      `Paid for trip: ${money(paidCents)}`,
+      `Available balance: ${money(Math.max(savedCents - paidCents, 0))}`,
       goal.targetDate ? `Target date: ${format(new Date(`${goal.targetDate}T00:00:00`), 'dd MMMM yyyy')}` : '',
       '',
       'MONTHLY CONTRIBUTIONS',

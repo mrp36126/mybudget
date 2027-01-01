@@ -27,6 +27,15 @@
 .contribution-row small{color:#7b8986}
 .contribution-row button{border:0;background:none;color:#9a6868;cursor:pointer}
 .contribution-empty{margin:12px 0 0;color:#87948f}
+.savings-accounting{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;padding:12px;border-radius:10px;background:#f7f9f8}
+.savings-accounting span{display:grid;gap:3px}
+.savings-accounting small{color:#7b8986;font-size:11px}
+.savings-accounting strong{font-size:13px}
+.savings-payment-list{display:grid;margin-top:12px;border-top:1px solid #edf1f0}
+.savings-payment-list>div{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #edf1f0}
+.savings-payment-list span{display:grid;gap:2px;flex:1}
+.savings-payment-list small{color:#7b8986}
+.savings-payment-list button{border:0;background:none;color:#9a6868;cursor:pointer}
 .savings-dialog{width:min(520px,calc(100vw - 32px))}
 .savings-form{display:grid;gap:14px}
 .savings-form label{display:grid;gap:6px;font-size:14px;font-weight:700}
@@ -42,3 +51,4 @@
 .savings-form-actions button{border:1px solid #d6e0de;border-radius:8px;padding:9px 12px;background:#fff;font-weight:700}
 .savings-form-actions button[type=submit]{border-color:#168b73;background:#168b73;color:#fff}
 @media(max-width:900px){.savings-grid{grid-template-columns:1fr}}
+@media(max-width:520px){.savings-accounting{grid-template-columns:1fr}}

@@ -4,8 +4,18 @@ export interface SavingsGoal {
   id: string
   name: string
   targetCents: number
+  initialSavedCents: number
   targetDate: string | null
   ownerId: string
+  createdAt: string
+}
+
+export interface SavingsGoalPayment {
+  id: string
+  goalId: string
+  amountCents: number
+  description: string
+  date: string
   createdAt: string
 }
 
@@ -43,24 +53,27 @@ export async function listApprovedUsers(): Promise<ApprovedUser[]> {
   }))
 }
 
-export async function loadSavingsGoals(): Promise<{ goals: SavingsGoal[]; members: SavingsMember[]; contributions: SavingsContribution[] }> {
+export async function loadSavingsGoals(): Promise<{ goals: SavingsGoal[]; members: SavingsMember[]; contributions: SavingsContribution[]; payments: SavingsGoalPayment[] }> {
   if (!supabase) throw new Error('Supabase is not configured.')
 
-  const [goalResult, memberResult, contributionResult, approvedUsers] = await Promise.all([
-    supabase.from('savings_goals').select('id,name,target_cents,target_date,owner_id,created_at'),
+  const [goalResult, memberResult, contributionResult, paymentResult, approvedUsers] = await Promise.all([
+    supabase.from('savings_goals').select('id,name,target_cents,initial_saved_cents,target_date,owner_id,created_at'),
     supabase.from('savings_goal_members').select('goal_id,user_id'),
     supabase.from('savings_contributions').select('id,goal_id,user_id,amount_cents,date,notes'),
+    supabase.from('savings_goal_payments').select('id,goal_id,amount_cents,description,date,created_at'),
     listApprovedUsers(),
   ])
   if (goalResult.error) throw goalResult.error
   if (memberResult.error) throw memberResult.error
   if (contributionResult.error) throw contributionResult.error
+  if (paymentResult.error) throw paymentResult.error
 
   return {
     goals: (goalResult.data ?? []).map((row) => ({
       id: row.id,
       name: row.name,
       targetCents: row.target_cents,
+      initialSavedCents: row.initial_saved_cents ?? 0,
       targetDate: row.target_date,
       ownerId: row.owner_id,
       createdAt: row.created_at,
@@ -80,10 +93,18 @@ export async function loadSavingsGoals(): Promise<{ goals: SavingsGoal[]; member
       notes: row.notes,
       displayName: approvedUsers.find((user) => user.id === row.user_id)?.displayName || 'Member',
     })),
+    payments: (paymentResult.data ?? []).map((row) => ({
+      id: row.id,
+      goalId: row.goal_id,
+      amountCents: row.amount_cents,
+      description: row.description,
+      date: row.date,
+      createdAt: row.created_at,
+    })),
   }
 }
 
-export async function createSavingsGoal(name: string, targetCents: number, targetDate: string | null, memberIds: string[]) {
+export async function createSavingsGoal(name: string, targetCents: number, initialSavedCents: number, targetDate: string | null, memberIds: string[]) {
   if (!supabase) throw new Error('Supabase is not configured.')
   const { data: session } = await supabase.auth.getSession()
   const ownerId = session.session?.user.id
@@ -91,7 +112,7 @@ export async function createSavingsGoal(name: string, targetCents: number, targe
 
   const { data: goal, error } = await supabase
     .from('savings_goals')
-    .insert({ name, target_cents: targetCents, target_date: targetDate, owner_id: ownerId })
+    .insert({ name, target_cents: targetCents, initial_saved_cents: initialSavedCents, target_date: targetDate, owner_id: ownerId })
     .select('id')
     .single()
   if (error) throw error
@@ -114,6 +135,17 @@ export async function addSavingsContribution(goalId: string, amountCents: number
   if (error) throw error
 }
 
+export async function addSavingsGoalPayment(goalId: string, amountCents: number, description: string, date: string) {
+  if (!supabase) throw new Error('Supabase is not configured.')
+  const { data: session } = await supabase.auth.getSession()
+  const userId = session.session?.user.id
+  if (!userId) throw new Error('Your session has expired. Sign in again.')
+  const { error } = await supabase
+    .from('savings_goal_payments')
+    .insert({ goal_id: goalId, user_id: userId, amount_cents: amountCents, description, date })
+  if (error) throw error
+}
+
 export async function addSavingsGoalMember(goalId: string, userId: string) {
   if (!supabase) throw new Error('Supabase is not configured.')
   const { data: session } = await supabase.auth.getSession()
@@ -132,6 +164,15 @@ export async function deleteSavingsContribution(contributionId: string) {
     .from('savings_contributions')
     .delete()
     .eq('id', contributionId)
+  if (error) throw error
+}
+
+export async function deleteSavingsGoalPayment(paymentId: string) {
+  if (!supabase) throw new Error('Supabase is not configured.')
+  const { error } = await supabase
+    .from('savings_goal_payments')
+    .delete()
+    .eq('id', paymentId)
   if (error) throw error
 }
 
