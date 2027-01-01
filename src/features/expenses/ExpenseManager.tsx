@@ -129,7 +129,7 @@ export function ExpenseManager({
     <section className="management-page" aria-labelledby="expense-heading">
       <div className="management-heading">
         <div><h2 id="expense-heading">Expenses</h2><p>Search, review, and manage recorded transactions.</p></div>
-        <button className="management-primary-button" type="button" onClick={openNewExpense} disabled={demoMode} title={demoMode ? 'Import a CSV before editing sample records' : 'Add expense'}><Plus size={16} />Add expense</button>
+        <button className="management-primary-button add-entry-button" type="button" onClick={openNewExpense} disabled={demoMode} title={demoMode ? 'Import a CSV before editing sample records' : 'Add expense'}><Plus size={16} />Add expense</button>
       </div>
       {demoMode && <p className="read-only-notice">Demo rows are read-only. Import your CSV files to manage your own expense records.</p>}
       <div className="expense-filters">

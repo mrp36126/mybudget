@@ -229,7 +229,7 @@ export function MoneyHeldByMe() {
     <section className="held-money-page" aria-labelledby="held-money-heading">
       <div className="management-heading">
         <div><h2 id="held-money-heading">Money held by me</h2><p>Record money you hold and the monthly payments made from it.</p></div>
-        <button className="management-primary-button" type="button" onClick={() => setAccountOpen(true)}><Plus size={16} />Add held money</button>
+        <button className="management-primary-button add-entry-button" type="button" onClick={() => setAccountOpen(true)}><Plus size={16} />Add held money</button>
       </div>
       {error && <p className="held-money-error" role="alert">{error}</p>}
       {loading ? <div className="management-empty">Loading held money...</div> : accounts.length === 0 ? (

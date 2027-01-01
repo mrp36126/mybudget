@@ -192,7 +192,7 @@ export function MonthlyChecklist({
       <h2 id="checklist-heading" className="sr-only">Monthly payment checklist</h2>
       <div className="management-heading checklist-actions-heading">
         <div></div>
-        <button className="management-primary-button" type="button" onClick={openExpenseForm} disabled={demoMode}><Plus size={16} />Add expense</button>
+        <button className="management-primary-button add-entry-button" type="button" onClick={openExpenseForm} disabled={demoMode}><Plus size={16} />Add expense</button>
       </div>
       <div className="checklist-summary" aria-label="Monthly payment checklist summary">
         <div><span>To pay</span><strong>{formatZar(outstandingAmount)}</strong><small>{outstandingCount} payment{outstandingCount === 1 ? '' : 's'} remaining</small></div>

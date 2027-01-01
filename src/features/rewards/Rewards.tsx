@@ -77,7 +77,7 @@ export function Rewards({ selectedMonth, demoMode }: { selectedMonth: Date; demo
           <p className="rewards-period">Rewards period</p>
           <h2>{format(periodStart, 'dd MMMM yyyy')} - {format(periodEnd, 'dd MMMM yyyy')}</h2>
         </div>
-        <button type="button" className="management-primary-button" onClick={() => setFormOpen(true)} disabled={demoMode}><Plus size={16} />Add purchase</button>
+        <button type="button" className="management-primary-button add-entry-button" onClick={() => setFormOpen(true)} disabled={demoMode}><Plus size={16} />Add purchase</button>
       </div>
 
       {demoMode && <p className="read-only-notice">Import or add local reward purchases to begin tracking.</p>}

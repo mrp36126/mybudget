@@ -98,7 +98,7 @@ export function MoneyOwed() {
     <section className="money-owed-page" aria-labelledby="money-owed-heading">
       <div className="management-heading">
         <div><h2 id="money-owed-heading">Money owed to me</h2><p>Track balances, send invoices, and record payments.</p></div>
-        <button type="button" className="management-primary-button" onClick={() => setFormOpen(true)}><Plus size={16} />Add debt</button>
+        <button type="button" className="management-primary-button add-entry-button" onClick={() => setFormOpen(true)}><Plus size={16} />Add debt</button>
       </div>
 
       <div className="owed-summary">
@@ -130,7 +130,7 @@ export function MoneyOwed() {
                 <small>{debt.payments.length} payment{debt.payments.length === 1 ? '' : 's'} · {money(debtPaidCents(debt))} paid</small>
               </div>
               <div className="owed-actions">
-                <button type="button" onClick={() => setPaymentDebt(debt)} title="Record a payment"><Plus size={16} /><span>Record payment</span></button>
+                <button type="button" className="add-entry-button" onClick={() => setPaymentDebt(debt)} title="Record a payment"><Plus size={16} /><span>Record payment</span></button>
                 <button type="button" onClick={() => prepareInvoice(debt)} title="Preview email invoice"><Mail size={16} /><span>Send invoice</span></button>
                 <button type="button" className="owed-delete" onClick={() => void remove(debt)} title="Delete debt" aria-label={`Delete debt from ${debt.personName}`}><Trash2 size={15} /></button>
               </div>

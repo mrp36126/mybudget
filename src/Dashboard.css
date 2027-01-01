@@ -13,6 +13,39 @@ body { min-height: 100vh; margin: 0; }
 button, input { font: inherit; }
 button { color: inherit; }
 button:focus-visible, input:focus-visible { outline: 3px solid #78b9aa; outline-offset: 2px; }
+.add-entry-button,
+.add-entry-icon-button {
+  color: #fff !important;
+  border: 0;
+  background: linear-gradient(135deg, #168b73, #20a486);
+  box-shadow: 0 7px 18px rgba(22, 139, 115, .22);
+  font-weight: 750;
+  transition: box-shadow .18s ease, transform .18s ease, filter .18s ease;
+}
+.add-entry-button:not(.icon-button) {
+  min-height: 42px;
+  gap: 8px;
+  padding: 0 17px;
+  border-radius: 11px;
+  font-size: 13px;
+  letter-spacing: .01em;
+}
+.add-entry-button:hover:not(:disabled),
+.add-entry-icon-button:hover:not(:disabled) {
+  filter: brightness(.98);
+  box-shadow: 0 10px 22px rgba(22, 139, 115, .28);
+  transform: translateY(-2px);
+}
+.add-entry-button:active:not(:disabled),
+.add-entry-icon-button:active:not(:disabled) {
+  box-shadow: 0 4px 10px rgba(22, 139, 115, .20);
+  transform: translateY(0);
+}
+.add-entry-icon-button {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
 #root { width: auto; max-width: none; min-height: 100vh; margin: 0; text-align: left; border: 0; }
 .app-shell { min-height: 100vh; }
 .sidebar { position: fixed; z-index: 20; inset: 0 auto 0 0; display: flex; width: 248px; flex-direction: column; padding: 22px 14px 14px; color: #f4f8f7; background: #142a36; }

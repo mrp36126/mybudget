@@ -130,7 +130,7 @@ export function PaymentManager({
     <section className="management-page" aria-labelledby="payments-heading">
       <div className="management-heading">
         <div><h2 id="payments-heading">Monthly payments</h2><p>Track expected amounts, what has been paid, and remaining balances.</p></div>
-        <button className="management-primary-button" type="button" onClick={openNewPayment} disabled={demoMode} title={demoMode ? 'Import a CSV before editing sample records' : 'Add monthly payment'}><Plus size={16} />Add payment</button>
+        <button className="management-primary-button add-entry-button" type="button" onClick={openNewPayment} disabled={demoMode} title={demoMode ? 'Import a CSV before editing sample records' : 'Add monthly payment'}><Plus size={16} />Add payment</button>
       </div>
       {demoMode && <p className="read-only-notice">Demo rows are read-only. Import your CSV files to manage your own recurring payments.</p>}
       <div className="payment-summary-strip"><span><CalendarClock size={16} />{format(selectedMonth, 'MMMM yyyy')}</span><strong>{formatZar(paymentRows.filter((item) => item.active).reduce((total, item) => total + item.expectedAmountCents, 0))}<small> expected this month</small></strong></div>
