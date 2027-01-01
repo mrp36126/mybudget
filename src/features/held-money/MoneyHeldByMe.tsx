@@ -53,30 +53,163 @@ export function MoneyHeldByMe() {
   function downloadStatement(account: HeldMoneyAccount) {
     const pdf = new jsPDF()
     const balance = balanceCents(account)
-    pdf.setFontSize(18)
-    pdf.text('Money held by me - statement', 14, 22)
+    const pageWidth = pdf.internal.pageSize.getWidth()
+    const margin = 14
+    const contentWidth = pageWidth - margin * 2
+    const statementDate = format(new Date(), 'dd MMMM yyyy')
+    const dark = [25, 52, 65] as const
+    const green = [22, 139, 115] as const
+    const paleGreen = [234, 245, 241] as const
+    const paleGray = [247, 249, 248] as const
+    const border = [220, 229, 226] as const
+    const muted = [104, 122, 117] as const
+
+    pdf.setProperties({
+      title: `Money held statement - ${account.name}`,
+      subject: 'Held-money account statement',
+      author: 'MyBudget',
+    })
+
+    pdf.setFillColor(...dark)
+    pdf.rect(0, 0, pageWidth, 48, 'F')
+    pdf.setFillColor(...green)
+    pdf.rect(0, 0, 5, 48, 'F')
+    pdf.setTextColor(255, 255, 255)
+    pdf.setFont('helvetica', 'bold')
     pdf.setFontSize(11)
-    pdf.text(`Account: ${account.name}`, 14, 34)
-    pdf.text(`Payable account: ${account.accountName}`, 14, 42)
-    pdf.text(`Statement date: ${format(new Date(), 'dd MMMM yyyy')}`, 14, 50)
-    pdf.text(`Initial amount: ${money(account.initialCents)}`, 14, 62)
-    pdf.text(`Payments made: ${money(paidCents(account))}`, 14, 70)
-    pdf.text(`Balance held: ${money(balance)}`, 14, 78)
-    pdf.line(14, 86, 196, 86)
-    pdf.text('PAYMENT HISTORY', 14, 96)
-    let y = 106
+    pdf.text('MYBUDGET', margin, 16)
+    pdf.setFontSize(20)
+    pdf.text('Money held statement', margin, 29)
+    pdf.setFont('helvetica', 'normal')
+    pdf.setFontSize(9)
+    pdf.text(statementDate, pageWidth - margin, 29, { align: 'right' })
+
+    pdf.setTextColor(...dark)
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(15)
+    pdf.text(account.name, margin, 61)
+    pdf.setFont('helvetica', 'normal')
+    pdf.setFontSize(9)
+    pdf.setTextColor(...muted)
+    pdf.text(`Payable account: ${account.accountName}`, margin, 68)
+
+    pdf.setDrawColor(...border)
+    pdf.setFillColor(255, 255, 255)
+    pdf.roundedRect(margin, 76, contentWidth, 19, 2, 2, 'FD')
+    pdf.setFontSize(8)
+    pdf.text('ACCOUNT HOLDER', margin + 5, 83)
+    pdf.text('STATEMENT DATE', margin + 72, 83)
+    pdf.text('STATUS', margin + 139, 83)
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(9)
+    pdf.setTextColor(...dark)
+    pdf.text('MyBudget account', margin + 5, 89)
+    pdf.text(statementDate, margin + 72, 89)
+    pdf.setTextColor(...green)
+    pdf.text(balance > 0 ? 'ACTIVE' : 'FULLY PAID', margin + 139, 89)
+
+    const cardWidth = (contentWidth - 8) / 3
+    const summaryCards = [
+      { label: 'INITIAL AMOUNT', value: money(account.initialCents), x: margin },
+      { label: 'PAYMENTS MADE', value: money(paidCents(account)), x: margin + cardWidth + 4 },
+      { label: 'BALANCE HELD', value: money(balance), x: margin + (cardWidth + 4) * 2 },
+    ]
+    summaryCards.forEach((card, index) => {
+      const fill = index === 2 ? paleGreen : paleGray
+      const text = index === 2 ? green : dark
+      pdf.setFillColor(fill[0], fill[1], fill[2])
+      pdf.setDrawColor(...border)
+      pdf.roundedRect(card.x, 102, cardWidth, 25, 2, 2, 'FD')
+      pdf.setTextColor(...muted)
+      pdf.setFont('helvetica', 'bold')
+      pdf.setFontSize(7)
+      pdf.text(card.label, card.x + 5, 110)
+      pdf.setTextColor(text[0], text[1], text[2])
+      pdf.setFontSize(12)
+      pdf.text(card.value, card.x + 5, 119)
+    })
+
+    pdf.setTextColor(...dark)
+    pdf.setFont('helvetica', 'bold')
+    pdf.setFontSize(11)
+    pdf.text('PAYMENT HISTORY', margin, 140)
+    pdf.setFont('helvetica', 'normal')
+    pdf.setFontSize(8)
+    pdf.setTextColor(...muted)
+    pdf.text('Transactions deducted from the amount held', margin, 146)
+
+    let y = 153
+    const tableLeft = margin
+    const dateWidth = 34
+    const amountWidth = 38
+    const referenceLeft = tableLeft + dateWidth
+    const amountLeft = pageWidth - margin - amountWidth
+    const tableBottom = 276
+
+    function drawTableHeader(rowY: number) {
+      pdf.setFillColor(...dark)
+      pdf.rect(tableLeft, rowY, contentWidth, 9, 'F')
+      pdf.setTextColor(255, 255, 255)
+      pdf.setFont('helvetica', 'bold')
+      pdf.setFontSize(8)
+      pdf.text('DATE', tableLeft + 4, rowY + 6)
+      pdf.text('REFERENCE', referenceLeft + 4, rowY + 6)
+      pdf.text('AMOUNT', amountLeft + amountWidth - 4, rowY + 6, { align: 'right' })
+    }
+
+    drawTableHeader(y)
+    y += 9
     const payments = [...account.payments].sort((left, right) => left.paidAt.localeCompare(right.paidAt))
     if (!payments.length) {
-      pdf.text('No payments recorded.', 14, y)
+      pdf.setFillColor(...paleGray)
+      pdf.rect(tableLeft, y, contentWidth, 16, 'F')
+      pdf.setTextColor(...muted)
+      pdf.setFont('helvetica', 'normal')
+      pdf.setFontSize(9)
+      pdf.text('No payments recorded.', tableLeft + 4, y + 10)
     } else {
-      for (const payment of payments) {
-        if (y > 270) {
+      payments.forEach((payment, index) => {
+        const reference = payment.reference || 'Monthly payment'
+        const referenceLines = pdf.splitTextToSize(reference, amountLeft - referenceLeft - 8)
+        const rowHeight = Math.max(11, referenceLines.length * 4 + 6)
+        if (y + rowHeight > tableBottom) {
           pdf.addPage()
-          y = 20
+          y = 18
+          pdf.setFillColor(...dark)
+          pdf.rect(0, 0, pageWidth, 10, 'F')
+          pdf.setTextColor(255, 255, 255)
+          pdf.setFont('helvetica', 'bold')
+          pdf.setFontSize(8)
+          pdf.text('MYBUDGET - MONEY HELD STATEMENT', margin, 7)
+          y = 24
+          drawTableHeader(y)
+          y += 9
         }
-        pdf.text(`${format(new Date(payment.paidAt), 'dd MMM yyyy')}  ${money(payment.amountCents)}  ${payment.reference || 'Monthly payment'}`, 14, y)
-        y += 8
-      }
+        pdf.setFillColor(index % 2 === 0 ? 255 : 247, index % 2 === 0 ? 255 : 249, index % 2 === 0 ? 255 : 248)
+        pdf.rect(tableLeft, y, contentWidth, rowHeight, 'F')
+        pdf.setDrawColor(...border)
+        pdf.line(tableLeft, y + rowHeight, tableLeft + contentWidth, y + rowHeight)
+        pdf.setTextColor(...dark)
+        pdf.setFont('helvetica', 'normal')
+        pdf.setFontSize(8)
+        pdf.text(format(new Date(payment.paidAt), 'dd MMM yyyy'), tableLeft + 4, y + 7)
+        pdf.text(referenceLines, referenceLeft + 4, y + 7)
+        pdf.setFont('helvetica', 'bold')
+        pdf.text(`- ${money(payment.amountCents)}`, amountLeft + amountWidth - 4, y + 7, { align: 'right' })
+        y += rowHeight
+      })
+    }
+
+    const pageCount = pdf.getNumberOfPages()
+    for (let page = 1; page <= pageCount; page += 1) {
+      pdf.setPage(page)
+      pdf.setDrawColor(...border)
+      pdf.line(margin, 286, pageWidth - margin, 286)
+      pdf.setTextColor(...muted)
+      pdf.setFont('helvetica', 'normal')
+      pdf.setFontSize(7)
+      pdf.text('MyBudget - Money held by me', margin, 292)
+      pdf.text(`Page ${page} of ${pageCount}`, pageWidth - margin, 292, { align: 'right' })
     }
     pdf.save(`held-money-statement-${account.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`)
   }
